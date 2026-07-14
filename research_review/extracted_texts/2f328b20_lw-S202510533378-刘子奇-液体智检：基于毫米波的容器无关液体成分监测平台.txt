@@ -1,0 +1,238 @@
+SOURCE: 结题\创新训练-S202510533378-刘子奇\lw-S202510533378-刘子奇-液体智检：基于毫米波的容器无关液体成分监测平台.docx
+SUFFIX: .docx
+SIZE: 1476027
+
+一种基于毫米波雷达的容器无关液体检测方法
+刘子奇
+（中南大学计算机学院计算机科学系，湖南省长沙市 410083）
+张永敏 教授
+中文摘要：在液体检测领域，传统检测方式具有多种不足。基于毫米波的液体检测方法需要的雷达轻便，带宽大，可实现非侵入式非破坏式的液体检测。利用不同液体对信号的散射与吸收不同的特点，建立通过分析液体上下表面反射的毫米波信号进行识别的双反射模型，然后使用英飞凌XENSIVTM60GHz毫米波雷达发射并接收毫米波，运用Radar Fusion设置雷达具体参数并读取接收数据。原始数据经过预处理后，在Keras框架进行一维卷积神经网络模型训练，对水、KCl溶液、NaCl溶液、酒精溶液等七种不同类型的液体达到了较高准确率，对其中存在浓度差的同种液体也达到了0.73的识别准确率，对采用三种容器的水和不同浓度酒精也实现了高准确率识别。
+英文摘要：In the field of liquid detection, traditional detection methods have several drawbacks. The liquid detection method based on millimeter waves requires a lightweight radar with a large bandwidth, enabling non-invasive and non-destructive liquid detection. By taking advantage of the different scattering and absorption characteristics of different liquids on the signal, a dual-reflection model is established to identify through analyzing the millimeter wave signals reflected from the upper and lower surfaces of the liquid. Then, Infineon XENSIVTM 60GHz millimeter wave radar is used to transmit and receive millimeter waves, and the specific parameters of the radar are set using Radar Fusion to read the received data. After preprocessing of the original data, a one-dimensional convolutional neural network model is trained in the Keras framework to achieve a high accuracy rate for seven different types of liquids, including water, KCl solution, NaCl solution, and alcohol solution. It also achieved a recognition accuracy of 0.73 for the same type of liquid with concentration differences, and achieved high accuracy recognition for water and different concentrations of alcohol using three containers.
+关键词：毫米波雷达；液体检测；卷积神经网络
+一、引言
+液体识别在我们的日常生活中应用广泛，例如在食品安全领域，可以利用液体识别技术来判断牛奶是否变质，酒水中的酒精含量是否存在虚标等[1,2,3,4]。传统的检测技术有诸多局限，例如使用化学分析等方法会损坏样本，无法用于贵重物质；部分检测方式需要笨重昂贵的设备，并且只能在实验室环境中进行，不适合日常使用[5,6,7,8,9]。因此，市场对于成本更低且更为方便的液体检测技术需求迫切。
+随着无线设备普及和无线传感技术进步，基于射频的液体检测方式愈发受到关注。近年来已探索了多类无线设备，如COTS WI-FI[10,11]，RFID[12,13]，UWB[14]和毫米波雷达[15,16]等。其中在液体识别领域，毫米波凭借带宽大、元器件轻便紧凑等优势，可实现非接触式非破坏式液体识别，免于污染检测目标。例如，FG-LiquID设计了一种新处理方法MASP[17]，计算每个天线观测的RSS值，并设计了一种新神经网络RC-Net，以实现高精度液体识别。不过在实践中，容器种类往往影响识别结果，本文进一步探索了实现容器无关的可行性。
+方法
+毫米波雷达与距离分辨率
+实验使用60GHz毫米波雷达发射波长5mm调频连续波（FMCW），带宽5.5GHz，距离分辨率0.027m，因此在实际检测过程中须保证液面高度至少高于2.7cm，以获得有效的下界面反射信号与上界面反射信号。
+图 1 FMCW信号
+双反射模型
+图 2 双反射模型
+基于毫米波雷达的液体检测是通过探测并分析从目标反射的信号来实现的。给定如图2的检测环境，RF信号的传播可以分为下表面反射与上表面反射。
+图 3 上下表面反射信号强度对比图 3 上下表面反射信号强度对比
+图 3 上下表面反射信号强度对比
+图 3 上下表面反射信号强度对比
+向玻璃烧杯装入400ml水后，从上下表面反射的信号强度如图3所示。反射信号的距离频谱具有两个峰值，第一个波峰与雷达间的距离更近，来自离雷达更近的下表面，具有较强的信号强度。第二个波峰距离较远，来自上表面，经历了在液体中传播的强烈衰减后信号强度较低。由于不同液体的电性能不同，对毫米波信号的衰减程度也不同，可以利用这点来对不同强度的接收信号进行分析，以实现液体检测。
+不同液体对反射信号的影响
+在液体检测中，不同的液体有其各自独特的性质，例如液体密度、导电率与介电常数等，导致不同液体对毫米波的散射与吸收会产生不同影响。
+FFT magnitudeFFT magnitudeFFT magnitudeFFT magnitudeFFT magnitudeFFT magnitude
+FFT magnitude
+FFT magnitude
+FFT magnitude
+FFT magnitude
+FFT magnitude
+FFT magnitude
+图 4 酒精的距离频谱图 4 酒精的距离频谱图 6 空杯的距离频谱图 6 空杯的距离频谱图 5 水的距离频谱图 5 水的距离频谱
+图 4 酒精的距离频谱
+图 4 酒精的距离频谱
+图 6 空杯的距离频谱
+图 6 空杯的距离频谱
+图 5 水的距离频谱
+图 5 水的距离频谱
+上图展示了毫米波雷达对烧杯中酒精、水和空杯测量后，对收集到的数据进行FFT处理得到的距离频谱。当烧杯中装有介电常数相对较高的水时，信号的峰值强度较高，而在倒入介电常数相对较低的酒精后[18]，信号强度显著下降，原因就在于导电液体能反射更多信号[12]。
+以下从理论上证明利用毫米波反射信号强度（RSS）实现液体检测的可行性。反射信号RSS由容器反射信号与液体反射信号组成。在保证识别对象均装入同一容器的情况下，容器反射信号固定，故反射信号强度仅受液体反射信号强度Sliquid影响。由Friis传输公式[19]：
+（1）
+其中Sinput表示进入液体信号强度，Gt与Gr表示发射天线和接收天线增益，λ表示毫米波波长，d表示检测对象与雷达之间距离，Rliquid表示由液体确定的反射系数。在保证识别距离不变的情况下，公式1中除Rliquid以外的参数是恒定的。由Fresnel方程[19]，Rliquid又可描述为：
+（2）
+其中nliquid表示液体折射率。ninput表示雷达与液体间由容器和空气组成的输入材料折射率。折射率仅与材料介电常数[19]有关：𝜀 = 𝜀+ 𝜀。在雷达与识别对象距离，容器等均相同的环境下，液体反射信号RSS Sliquid仅与液体折射率有关，而折射率又由介电常数决定。这从理论上证明了RSS可表征液体特性，可基于RSS区分不同的液体。容器种类客观上也影响反射信号，而本文正要探索实现容器无关的可行性。
+数据预处理
+雷达直接捕捉的毫米波信号是形状为12*3*64*64的四维数组，第一维表示该段毫米波信号共接收了12帧数据，第二维表示分别从三个接收天线中捕捉数据，第三维表示每帧包含64个啁啾，第四维表示每个啁啾设置了64个采样点。但四维数组不适合后续卷积神经网络模型训练，且一组共147456个数据量级过大，会导致模型训练速度过慢，且大量同质数据可能会导致过拟合，故降维处理如下：原始数据一组包含12帧，将一组原始数据按帧数拆分为十二组，每组为原始数据中的一帧；第三维每帧啁啾数对于模型训练意义不大，且相同设置下的不同啁啾采集数据差别较小，若参与到模型训练可能会导致过拟合，故将其平均化降维处理。
+图 8 毫米波的频域信号图 8 毫米波的频域信号图 7 毫米波的时域信号图 7 毫米波的时域信号
+图 8 毫米波的频域信号
+图 8 毫米波的频域信号
+图 7 毫米波的时域信号
+图 7 毫米波的时域信号
+原始数据描述的是接收信号时域信号数据，对其进行FFT处理，将其转变为频域信号数据。最后将第二维与第三维调换，满足训练神经网络形状要求。
+数据集中特征数值范围过大，数值上下波动量级可达十万倍，易影响后续神经网络模型训练。须先对数据的3个特征维度分别独立进行标准化。转化后的数据符合标准正态分布，每个特征的所有样本和时间步的均值为0，方差为1。具体变化如图9所示，其中实线代表原始数据，虚线代表标准化后的数据。
+图 9 数据标准化处理前后的对比
+最后将其原始数据集按4:1的比例随机拆分为train和test两部分，train训练集用以训练模型，test测试集用以检验模型的精确度，评估模型的泛化能力。
+模型构建
+本实验采用基于Keras框架的一维卷积神经网络。
+1. 输入层
+输入层将预处理过的一维序列数据传递给模型，保证形状适配。
+2. 多尺度特征提取
+多尺度特征提取指同时从输入数据的不同空间/时间尺度中提取特征，可通过并行多分支结构实现，每个分支使用不同尺寸卷积核或感受野，以捕捉不同粒度信息。如图10，在本实验中设计了三个分支：
+分支1：基础卷积。用于聚焦短期特征，设置64个卷积核，卷积核大小为3，进行填充操作。
+分支2：扩张卷积。主要捕捉中期特征，设置64个卷积核，核大小为5，扩张率为2，进行填充操作。
+分支3：空洞卷积。设置64个卷积核，核大小为3，进行填充操作，扩展率为3。空洞卷积是一种特殊的卷积方式，通过在卷积核之间插入空洞来扩大卷积感受野，而不增加计算量。
+最后将三分支拼接融合，使不同尺度特征互补，令模型可处理多尺度目标，提升对复杂场景的适应性。
+图 11 深度特征提取模块图 11 深度特征提取模块
+图 11 深度特征提取模块
+图 11 深度特征提取模块
+图 10 多尺度特征提取模块图 10 多尺度特征提取模块
+图 10 多尺度特征提取模块
+图 10 多尺度特征提取模块
+3. 深度特征提取模块
+随着网络深度增加，模型准确率起初会不断提高，直至达到最大饱和值。但随着网络深度进一步增加，模型准确率的增加陷入停滞，甚至出现明显降低，为解决这个问题引入残差模块。残差模块通过引入“快捷连接”(skip connections)解决深度神经网络中梯度消失问题，其核心思想是学习输入和输出之间残差函数，而非直接学习输入到输出的映射，便于网络优化。
+如图11，本实验的残差模块主路径中包含一个卷积层，卷积核数量128，大小为3，进行填充操作。为防止过拟合，在该模块中还进行一次随机失活（dropout）作为正则化。在之后接有激活函数（Swish）。Swish函数的平滑性能更好地拟合连续非线性关系，适合高精度任务。主分支后是快捷连接，将输入直接连接到输出，从而实现残差学习。主路径与快捷连接的输出相加后，再通过激活函数（ReLu）得到模块最终输出。ReLu函数计算较为简单，适合需要快速训练的场景。
+4. 注意力模块
+注意力机制可以帮助模型在输入序列中选择性地关注某些部分，能够通过动态的加权求和来提高信息表达能力。如图12，本实验选择使用混合注意力。对于通道注意力，先进行全局平均池化处理以获取通道统计量，然后使两个全连接层学习通道重要性权重，最后通过sigmoid生成[0,1]的缩放因子，经过上述步骤增强待测液体特征显著频段的响应。对于空间注意力，使用了7时间步的一维卷积学习空间权重，以突出关键时间区间。
+图 13 分类模块图 13 分类模块图 12 注意力模块图 12 注意力模块
+图 13 分类模块
+图 13 分类模块
+图 12 注意力模块
+图 12 注意力模块
+5. 分类模块
+如图13，在分类模块中，先进行全局平均池化处理，以替代Flatten，在减少参数量同时保留通道信息。选择Swish作为激活函数，Swish平滑性强、性能上限高，有自门控机制，虽提升了一定计算量，但在小模型使用中影响较小。
+（六）模型训练
+将稀疏分类交叉熵（Sparse Categorical Crossentropy）作为损失函数。对于单个样本，稀疏分类交叉熵的损失值计算如下：
+（3）
+其中ptrue_class表示模型对真实类别标签的预测概率。
+评估指标为准确度Accuracy。优化器（optimizer）选用Adams，适合非平稳目标函数。在回调函数中设置早停机制以监视验证集的损失值（loss），若在连续15个训练轮次（epoch）内损失值均未降低，则提前终止训练以节省训练时间，保留模型精度。最大训练轮次（epoch）为350次，批量大小（batch_size）为32。实验所使用电脑配置有桌面端的NVIDIA GeForce RTX 4060显卡，以加速模型训练。
+表1 环境配置
+配置项目
+配置信息
+处理器
+AMD Ryzen 7 9700X
+GPU
+NVIDIA GeForce RTX 4060
+CPU频率
+3.8GHz
+内存容量
+32GB
+内存频率
+6000MHz
+显存容量
+8GB
+显存位宽
+128bit
+CUDA核心
+3072
+GPU频率
+1830MHz
+三、测试结果
+（一）实验环境与数据收集
+使用英飞凌（infineon）XENSIVTM60GHz毫米波雷达进行数据收集，拥有一根发射天线和三根接收天线。采样率2000kHz，每帧64个啁啾，每啁啾设置64个采样点。啁啾持续时间约为591，起始频率为58GHz，终止频率为63.5GHz，由此得到5.5GHz的带宽与0.027m的距离分辨率，即在检测过程中需保证液面高度至少高于2.7cm。系统部署在运行Windows 11的PC，使用Radar Fusion配置雷达发射和接收信号，每次录制1s共12帧信号。
+图 14 利用毫米波雷达收集数据图 14 利用毫米波雷达收集数据图 15 实验用待测液体图 15 实验用待测液体
+图 14 利用毫米波雷达收集数据
+图 14 利用毫米波雷达收集数据
+图 15 实验用待测液体
+图 15 实验用待测液体
+实验场景如图14，待检测液体装于容器中放置在支架上方，布置在支架下方的毫米波传感器通过发射天线发射信号。待测液体如图15，选用17种类型液体用于评估液体检测效果。待测液体包括自来水、质量分数分别为3%与5%的NaCl溶液、质量分数分别为1%、3%与5%的KCl溶液、度数分别为10%，20%，30%，40%，50%，52%，53%与60%的酒精溶液、市售可口可乐与百事可乐。浓度接近的NaCl溶液、KCl溶液与酒精溶液可以用来测试模型在识别对象相似度较高情况下的检测性能。每次进行数据收集时，将盛有液体的容器进行轻微和随机的位移和旋转，重复十次，由此得到同一种液体的十组数据。数据收集固定在室温27℃下进行，每次采集信号前开启毫米波雷达5秒作为预热，然后记录来自3个接收天线的录制时长为1秒的数据。选择的容器为400mL高硼硅玻璃烧杯，蜜雪冰城纸杯，瑞幸咖啡塑料杯。
+（二）液体类型测试
+首先对七种不同类型液体进行测试，包括空杯、水、3%NaCl溶液、1%KCl溶液、52%酒精溶液、市售百事可乐与市售可口可乐。图16给出了模型对于7种不同类型的液体进行预测的混淆矩阵，实现了86.90%的识别精度。由图可见，模型对于空杯、酒精与可口可乐达到了100%的识别精度，表明该模型对这三类液体的识别效果较好。而错误检测主要为将百事可乐错误预测为NaCl溶液与KCl溶液，与将KCl溶液错误预测为其他液体，推测KCl溶液与百事可乐的电性能具有很高相似度。
+图 16 模型对于7种液体识别性能
+（三）液体浓度测试
+为测试模型对电性能更为接近的液体的检测效果，在不同类型液体基础上增加了浓度差别较小的同种液体作为检测对象，包括空杯、水、3%NaCl溶液、5%NaCl溶液、1%KCl溶液、3%KCl溶液、5%KCl溶液、52%酒精溶液、53%酒精溶液、市售可口可乐与市售百事可乐。经测试，模型的整体识别准确率为0.84，相较于对七种液体识别的86.90%准确率有所下降。得到混淆矩阵如图17所示。大部分数据仍能准确预测，最常见的错误是将KCl溶液的浓度预测错误。此外还有将5%NaCl溶液错误地预测为3%KCl溶液、将百事可乐错误预测为KCl溶液、将水预测为可口可乐等问题。将图17与图16相比较，可以观察到新出现较多将KCl溶液预测为NaCl的错误预测，推测KCl溶液与NaCl溶液也有相近的电性能。
+图 17 模型对于11种液体识别的混淆矩阵
+模型对于11种液体的各项识别性能如表2所示。可见，水、53%的酒精溶液与百事可乐的查准率较高，而KCl溶液与NaCl溶液的查准率为较低，远低于其余液体水平，这与图17的表现相符合，需检查特征区分度。查全率中最低的两类液体分别为NaCl与KCl，这两类液体易被模型错误判断为其他液体，可能需要增加训练数据或优化特征提取。最后模型总准确率为0.73，泛化能力尚有较大提升空间。
+表2 模型对于11种液体的识别性能
+液体类别
+查准率
+查全率
+F1
+样本数量
+空杯
+1.00
+1.00
+1.00
+120
+水
+1.00
+0.70
+0.82
+120
+3%NaCl
+0.57
+0.79
+0.66
+120
+5%NaCl
+0.36
+0.50
+0.42
+120
+1%KCl
+0.53
+0.57
+0.55
+120
+3%KCl
+0.53
+0.70
+0.60
+120
+5%KCl
+0.51
+0.30
+0.40
+120
+52%酒精
+0.77
+1.00
+0.87
+120
+53%酒精
+1.00
+0.70
+0.82
+120
+可口可乐
+0.71
+0.70
+0.71
+120
+百事可乐
+1.00
+0.48
+0.65
+120
+准确率
+0.68
+1320
+宏平均
+0.73
+0.68
+0.68
+1320
+加权平均
+0.73
+0.68
+0.68
+1320
+（四）容器无关测试
+分别采用高硼硅玻璃烧杯（每类采集21组），蜜雪冰城纸杯（每类采集10组），瑞幸咖啡塑料杯（每类采集20组），对水与度数分别为10%,20%,30%,40%,50%,60%的酒精溶液进行检测。
+图 18 蜜雪冰城纸杯组检测结果
+上图为蜜雪冰城纸杯组。所有液体类别识别准确率达95%以上，纸材质对雷达波衰减影响经模型学习后被有效抑制，无显著分类偏差。
+图 19 瑞幸塑料杯组检测结果
+上图为瑞幸塑料杯组。整体准确率超过93%，塑料壁反射信号通过注意力机制被自动过滤，模型聚焦液体本身介电特性特征。
+图 20 玻璃烧杯组检测结果
+上图为玻璃烧杯组。准确率达98%，验证了模型在低衰减容器场景下的稳定性，三类容器结果共同证明“容器无关性”技术构想的可行性。
+四、结论与展望
+本文选用基于Keras框架的一维卷积神经网络进行模型训练，实现了对液体种类和液体浓度的识别，验证了容器无关可行性，泛化能力仍有提升空间，以下是部分可能改进方向与下一步研究方向。
+优化原始数据收集。本次实验在利用毫米波传感器进行数据收集的过程中并未很好地控制环境，例如多次数据收集时并未确保雷达入射角不变，容器周围的物件可能对反射信号造成干扰等。此外也可以尝试在数据收集过程中修改雷达设置，增加每啁啾采样点数量。
+增加液体种类。与日常需求环境相比，实验选用的液体种类仍然不足。可增加例如新鲜牛奶/过期牛奶、茶水、食用油或咖啡等。也可增加不同浓度的液体。
+增加容器种类。探索容器无关可行性时，只选用了玻璃烧杯，纸杯与塑料杯，还可以涉及同样广泛使用的金属容器，以及异形容器等，探索模型在强反射和多径反射容器环境下的泛用性。
+排除雷达与待测液体距离的影响。在本次实验的数据收集环节，毫米波传感器与容器底部的距离是固定的，故无需考虑距离影响。但在实际使用环境下无法在固定距离下识别液体。下一步可尝试调整摆放毫米波传感器与容器，在不同距离下收集数据进行模型训练，以排除雷达-待测液体距离影响。
+在不同外部环境下收集数据进行识别。影响捕获反射信号的不仅仅是容器中的液体，容器外物品摆放、近距离来往行人、房间结构、环境噪音均会对收集的数据造成影响。下一步研究可以尝试在房间/大厅，控制有无行人来往的条件下收集数据进行训练，以排除外部因素影响。
+参考文献：
+[1] Chen Y, Xu C, Li K, et al. Wireless sensing for material identification: A survey[J]. IEEE Communications Surveys & Tutorials, 2024.
+[2] Wang Z, Guo Y, Ren Z, et al. LiqDetector: Enabling Container-Independent Liquid Detection with mmWave Signals Based on a Dual-Reflection Model[J]. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies, 2024, 7(4): 1-24.
+[3] Yanni Yang, Yanwen Wang, Jiannong Cao, and Jinlin Chen. 2022. HearLiquid: nonintrusive liquid fraud detection using commodity acoustic devices. IEEE Internet of Things Journal 9, 15 (2022), 13582–13597.
+[4] Shichao Yue and Dina Katabi. 2019. Liquid testing with your smartphone. In Proceedings of the 17th Annual International Conference on Mobile Systems, Applications, and Services. 275–286.
+[5] Diana Zhang, Jingxian Wang, Junsu Jang, Junbo Zhang, and Swarun Kumar. 2019. On the Feasibility of Wi-Fi Based Material Sensing. In The 25th Annual International Conference on Mobile Computing and Networking, MobiCom 2019, Los Cabos, Mexico, October 21-25, 2019. 41:1–41:16.
+[6] Takumi Kobayashi. 2019. Large Margin In Softmax Cross-Entropy Loss. In 30th British Machine Vision Conference 2019, BMVC 2019, Cardiff, UK, September 9-12, 2019. 139.
+[7] A. Hind. Agilent 101: An introduction to optical spectroscopy, 2013.
+[8] J. F. James, R. S. Sternberg, and S. A. Rice. The design of optical spectrometers.
+Physics Today, 23(12):55, 1970.
+[9] Liang Y, Shi P, Zheng Z, et al. mmTaster: a mobile system for fine-grained and robust alcohol sensing[J]. IEEE Transactions on Mobile Computing, 2023, 23(7): 7830-7847.
+[10] Chao Feng, Jie Xiong, Liqiong Chang, Ju Wang, Xiaojiang Chen, Dingyi Fang, and Zhanyong Tang. 2019. WiMi: Target Material Identification with Commodity Wi-Fi Devices. In 39th IEEE International Conference on Distributed Computing Systems, ICDCS 2019, Dallas, TX, USA, July 7-10, 2019. 700–710.
+[11] Hang Song, Bo Wei, Qun Yu, Xia Xiao, and Takamaro Kikkawa. 2020. WiEps: Measurement of dielectric property with commodity WiFi device—An application to ethanol/water mixture. IEEE Internet of Things Journal 7, 12 (2020), 11667–11677.
+[12] Binbin Xie, Jie Xiong, Xiaojiang Chen, Eugene Chai, Liyao Li, Zhanyong Tang, and Dingyi Fang. 2019. Tagtag: material sensing with commodity RFID. In Proceedings of the 17th Conference on Embedded Networked Sensor Systems, SenSys 2019, New York, NY, USA, November 10-13, 2019. 338–350.
+[13] Ju Wang, Jie Xiong, Xiaojiang Chen, Hongbo Jiang, Rajesh Krishna Balan, and Dingyi Fang. 2017. TagScan: Simultaneous Target Imaging and Material Identification with Commodity RFID Devices. In Proceedings of the 23rd Annual International Conference on Mobile Computing and Networking, MobiCom 2017, Snowbird, UT, USA, October 16- 20, 2017. 288–300.
+[14] Ashutosh Dhekne, Mahanth Gowda, Yixuan Zhao, Haitham Hassanieh, and Romit Roy Choudhury. 2018. LiquID: A Wireless Liquid IDentifier. In Proceedings of the 16th Annual International Conference on Mobile Systems, Applications, and Services, MobiSys 2018, Munich, Germany, June 10-15, 2018. 442–454.
+[15] J. Weiß and A. Santra. 2018. One-Shot Learning for Robust Material Classification Using Millimeter-Wave Radar System. IEEE Sensors Letters 2, 4 (2018), 1–4.
+[16] Hui-Shyong Yeo, Gergely Flamich, Patrick Schrempf, David Harris-Birtill, and Aaron Quigley. 2016. RadarCat: Radar Categorization for Input & Interaction. In Proceedings of the 29th Annual Symposium on User Interface Software and Technology, UIST 2016, Tokyo, Japan, October 16-19, 2016. 833–841.
+[17] Liang Y, Zhou A, Zhang H, et al. FG-LiquID: A contact-less fine-grained liquid identifier by pushing the limits of millimeter-wave sensing[J]. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies, 2021, 5(3): 1-27.
+[18] Jeffries. Wyman. 1931. THE DIELECTRIC CONSTANT OF MIXTURES OF ETHYL ALCOHOL AND WATER FROM-5 TO 40°. Journal of the American Chemical Society 53, 9 (1931), 3292–3301.
+[19] ChenshuWu,FengZhang,BeibeiWang,and K.J.RayLiu. 2020. mSense:Towards Mobile Material Sensing with a 106:20.

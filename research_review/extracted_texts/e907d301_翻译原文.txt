@@ -1,0 +1,2243 @@
+SOURCE: 毕业设计\毕业设计\翻译原文.pdf
+SUFFIX: .pdf
+SIZE: 2965428
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing
+the Limits of Millimeter-wave Sensing
+YUMENG LIANG, Beijing University of Posts and Telecommunications, China
+ANFU ZHOU, Beijing University of Posts and Telecommunications, China
+HUANHUAN ZHANG, Beijing University of Posts and Telecommunications, China
+XINZHE WEN, Beijing University of Posts and Telecommunications, China
+HUADONG MA, Beijing University of Posts and Telecommunications, China
+Contact-less liquid identification via wireless sensing has diverse potential applications in our daily life, such as identifying
+alcohol content in liquids, distinguishing spoiled and fresh milk, and even detecting water contamination. Recent works have
+verified the feasibility of utilizing mmWave radar to perform coarse-grained material identification, e.g., discriminating liquid
+and carpet. However, they do not fully exploit the sensing limits of mmWave in terms of fine-grained material classification.
+In this paper, we propose FG-LiquID, an accurate and robust system for fine-grained liquid identification. To achieve the
+desired fine granularity, FG-LiquID first focuses on the small but informative region of the mmWave spectrum, so as to extract
+the most discriminative features of liquids. Then we design a novel neural network, which uncovers and leverages the hidden
+signal patterns across multiple antennas on mmWave sensors. In this way, FG-LiquID learns to calibrate signals and finally
+eliminate the adverse effect of location interference caused by minor displacement/rotation of the liquid container, which
+ensures robust identification towards daily usage scenarios. Extensive experimental results using a custom-build prototype
+demonstrate that FG-LiquID can accurately distinguish 30 different liquids with an average accuracy of 97%, under 5 different
+scenarios. More importantly, it can discriminate quite similar liquids, such as liquors with the difference of only 1% alcohol
+concentration by volume.
+CCS Concepts: • Human-centered computing → Ubiquitous and mobile computing design and evaluation methods.
+Additional Key Words and Phrases: Wireless Sensing, Contactless Sensing, 60GHz mmWave, FMCW Radar, Material Identification, Liquid Identification, Neural Networks
+ACM Reference Format:
+Yumeng Liang, Anfu Zhou, Huanhuan Zhang, Xinzhe Wen, and Huadong Ma. 2021. FG-LiquID: A Contact-less Fine-grained
+Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing. Proc. ACM Interact. Mob. Wearable Ubiquitous Technol. 5,
+3, Article 116 (September 2021), 27 pages. https://doi.org/10.1145/3478075
+Authors’ addresses: Yumeng Liang, liangym@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing,
+China, 100876; Anfu Zhou, zhouanfu@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing,
+China, 100876; Huanhuan Zhang, zhanghuanhuan@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road,
+Beijing, China, 100876; Xinzhe Wen, 1998@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing,
+China, 100876; Huadong Ma, mhd@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing, China,
+100876.
+
+Permission to make digital or hard copies of all or part of this work for personal or classroom use is granted without fee provided that
+copies are not made or distributed for profit or commercial advantage and that copies bear this notice and the full citation on the first
+page. Copyrights for components of this work owned by others than ACM must be honored. Abstracting with credit is permitted. To copy
+otherwise, or republish, to post on servers or to redistribute to lists, requires prior specific permission and/or a fee. Request permissions from
+permissions@acm.org.
+© 2021 Association for Computing Machinery.
+2474-9567/2021/9-ART116 $15.00
+https://doi.org/10.1145/3478075
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116
+
+116:2
+
+1
+
+•
+
+Liang et al.
+
+INTRODUCTION
+
+Liquid identification can bring a huge impact on human life, by enabling a plethora of ubiquitous applications,
+e.g., security inspection, water contamination examination, and blood content analysis [5, 29, 37, 49]. It allows
+people to distinguish liquids without having to taste or smell. Moreover, a fine-grained liquid identifier can even
+outperform human’s sensing ability, such as distinguishing Pepsi and Coke, liquor with 52% and 53% alcohol
+by volume (ABV). Traditional methods [29, 31, 34, 35] rely on optical spectroscopy to achieve accurate liquid
+identification, which require expensive dedicated equipment and only work in laboratory settings.
+
+Liquid
+Security
+Inspection
+
+Water or liquors?
+What is the alcohol
+concentration?
+
+Blood
+Content
+
+Water
+Contamina
+tion
+
+mmWave
+Radar
+
+Liquid
+
+Fig. 1. The usage scenarios of FG-LiquID. With FG-LiquID, users can obtain a fine-grained prediction of the liquid category,
+such as a prediction of alcohol content in drinks. The size of millimeter-wave radar is only that of a coin, which has great
+potential for mobile computing. It can be a good candidate for the following applications: liquid security inspection, blood
+content analysis, water contamination detection, and so on.
+
+Recently many studies have been done to explore the feasibility of contact-less liquid identification via wireless
+signals,i.e., RFID [37, 42], UWB [5], Wi-Fi [6], and also millimeter wave (mmWave) radar [39, 48, 61]. They
+distinguish different materials by analyzing changes of signals that are reflected or penetrate through the target,
+which enable contact-less and non-destructive identification, i.e. analyzing the container’s content without
+having to open it. In particular, LiquID [5], TagScan [37], and WiMi [6] utilize UWB, RFID, and Wi-Fi separately
+to identify the liquid in a large container that requires to be placed in a fixed zone. It makes the identification
+task quite inflexible and inconvenient. Recent works are devoted to exploring more flexible solutions with
+reflection signals, but still require utilizing multiple bulky devices [53] or moving antennas with a robot [42].
+Another literature [10] performs fine-grained liquid identification taking advantage of the near-field coupling of
+liquid and RFID tags with a bulky dual-frequency excitation device. Compared to bulky devices of RFID readers
+and long-size Wi-Fi antennas, the light and compact mmWave radar is a more promising candidate for ubiquitous
+application. Enabling precise environment sensing with a large perception range, mmWave radar has been used
+to identify different objects [48, 61]. The latest works [39, 40] leverage mmWave radar to achieve coarse-grained
+material classification, e.g., distinguishing liquid from the carpet. Their work has shown the promise of mmWave
+radar in such coarse-grained material classification but does not fully explore the perception limits of mmWave
+radar in fine-grained material classification, especially fine-grained liquid identification.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+116:3
+
+In this paper, we propose FG-LiquID, a robust system for flexible fine-grained liquid identification based on
+mmWave sensing. Fig.1 shows the potential usage scenarios of FG-LiquID. FG-LiquID is able to perceive extremely
+minute differences among similar liquids, such as liquors with 1% ABV difference. In addition, FG-LiquID does
+not need specific large containers or attaching tags. In contrast, it enables the identification of only 1% alcohol
+concentration in ordinary daily-used cups. FG-LiquID is also much more robust for tolerating random and minor
+displacement/rotation of the liquid container. Two main challenges arise when trying to realize FG-LiquID’s
+accurate and robust fine-grained liquid identification.
+Challenge 1: fine-grained liquid identification. Differences among signals reflected from similar liquids are
+very minute, which are hard to be distinguished from signal changes caused by surrounding interference, such as
+minimal multi-path effects and unstable background noise. In diverse environments with complex multi-path
+effects, how to extract fine-grained material-dependent features is the main challenge. In this work, we adopt an
+approach of looking closer to see better, like some works in imaging recognition literature [8]. In particular, we
+propose to focus on the most informative region, i.e., the peak zone of the mmWave spectrum, from which we
+can obtain the most discriminative features to perform fine-grained identification. More specifically, we design a
+novel neural network, named RC-Net, to automatically extract material-dependent features, and in turn, achieves
+fine-grained material identification. The strong ability of RC-Net on capturing fine-grained features is mainly
+due to its elaborate neural network, where we design multi-layer architecture incorporated with the non-linear
+transformation to strengthen the sensitivity of the minute signal distinction.
+Challenge 2: robust liquid identification. In daily life scenarios, the minute location change of liquid containers
+inevitably occurs, even if it is carefully repositioned. It severely affects the robustness of the sensing system
+when distinguishing extremely similar liquids. We term this issue as location interference. To perform robust
+identification, we conduct a series of measurements to explore the impact of location interference on mmWave
+signals. The key observation is that the location interference presents different patterns across mmWave radar’s
+multiple antennas, which can be utilized to detect and further eliminate the location interference. Note that, unlike
+Wi-Fi, multiple mmWave antennas can be integrated on a small chip due to the extremely short wavelength,
+which provides convenience for our system to utilize multi-antennas. Based on the finding, we design a novel
+method for multi-antenna signal processing, named MASP, which takes advantage of the signal correlation
+among multiple antennas to extract extra information, i.e., precise location information. It helps our system
+to be aware of the slight location changes. Furthermore, we incorporate RC-Net with a calibration module to
+automatically remove the interference. Specifically, the module first extracts calibration features and then utilizes
+an adaptive fusion method to evaluate the extent of location changes, and in turn, generates material-dependent
+features for performing fine-grained liquid identification.
+We implement the prototype of FG-LiquID using a 60GHz mmWave Radar that has the 2×4 antenna phased
+array and evaluate it in five typical environments: an empty hall, a restaurant, a dormitory, a meeting room, and
+a classroom. Experimental results validate that FG-LiquID is able to achieve accurate and robust fine-grained
+liquid identification: 30 kinds of different liquid are accurately distinguished, including water, mineral water,
+Coke, liquors, milk, soda, etc, with an average accuracy of is 97%. More importantly, FG-LiquID can distinguish
+rather similar liquids that are difficult to distinguish with human taste and smell, such as liquors with 52%, 53%,
+55%, and 56% ABV.
+The main contributions are summarized as follows:
+• We propose a robust fine-grained liquid identifier, FG-LiquID, which can distinguish quite similar liquids,
+such as liquors with 52% and 53% ABV. Experiments across 30 different fine-grained liquids show FGLiquID’s accurate identification performance with an overall accuracy of 97%.
+• We uncover the underlying interaction between liquid container’s minor displacement and mmWave signal
+patterns across multiple antennas of the mmWave sensor, and propose a novel multiple antenna signal
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:4
+
+•
+
+Liang et al.
+
+processing mechanism, in combination with a custom-designed neural network, to eliminate the adverse
+impact of location changes, so as to enable robust liquid identification.
+• We implement FG-LiquID with 60GHz COTS mmWave radar and conduct comprehensive experiments
+to verify its performance. Experiments in five indoor environments with different radar-target distances
+validate the robustness of FG-LiquID. Moreover, several case studies show that FG-LiquID has great potential
+to be applied in practical daily life scenarios, e.g., (i) discriminating fresh and spoiled milk, (ii) distinguishing
+rubbing and edible alcohol which have the same alcohol concentration.
+
+2
+
+UNDERSTANDING LIQUID IDENTIFICATION WITH MMWAVE RADAR
+
+In this section, we introduce the background of liquid identification with mmWave signals and key challenges
+that have to be addressed for fine-grained liquid identification in daily life.
+-30
+-40
+
+Signal
+
+RSS (dB)
+
+Tx
+
+water
+empty cup
+liquor
+
+-50
+
+Reflected
+
+-60
+
+Rx
+mmWave
+Radar
+
+Liquid
+
+Fig. 2. Illustration of liquid identification.
+
+2.1
+
+Peak Zone
+
+-70
+-80
+
+0.34
+
+0.36
+
+0.38 0.4
+0.42
+Distance (m)
+
+0.44
+
+0.46
+
+Fig. 3. The measured RSS changes with
+different liquids in the cup.
+
+Preliminaries
+
+2.1.1 mmWave Radar. As shown in Fig.2, the 60GHz mmWave radar transmits electromagnetic waves that
+have a short wavelength of 5 mm, which is sensitive to the presence of surrounding objects [61]. The frequency
+modulated continuous wave (FMCW) radar transmits signals that are modulated by linearly increasing frequency,
+which will be reflected by objects and then received by the receiver antennas on the radar. The frequency offset
+generated by mixing the transmitted and received signals can be used to measure the time of flight and so as
+to calculate the range of sensing objects [26]. The reflection signal is strongly correlated with the material of
+objects [19, 61], which helps to predict the material category through reverse-engineering.
+2.1.2 Signals Changes due to Reflection of Different Liquids. Different liquids have unique properties, e.g. density
+and permittivity, which have different effects on the absorption and scattering of the mmWave. As depicted in
+Fig.3, we show the received signal strength (RSS) when different liquids are poured into a cup that is 0.38m away
+from the radar. The peak at a distance of about 0.38m indicates the presence of a detected object. The RSS value of
+the peak raises when the conductive liquid with relatively high permittivity values, i.e., water, is poured into the
+cup, while it drops when the non-conductive liquid with a relatively low permittivity value, i.e., liquor, is poured
+in. The reason is that the non-conductive liquid reflects much fewer signals than the conductive liquid [42].
+In order to theoretically show the feasibility of liquid identification with RSS of the reflected mmWave signals,
+We further propose a reflection model to relate reflection RSS with the reflection coefficient of the liquid. The
+RSS of signals reflected by the target 𝑆𝑡𝑎𝑟𝑔𝑒𝑡 is composed of two parts: RSS of signals reflected by the container
+𝑆𝑐𝑜𝑛𝑡𝑎𝑖𝑛𝑒𝑟 and that reflected by the liquid 𝑆𝑙𝑖𝑞𝑢𝑖𝑑 :
+𝑆𝑡𝑎𝑟𝑔𝑒𝑡 = 𝑆𝑐𝑜𝑛𝑡𝑎𝑖𝑛𝑒𝑟 + 𝑆𝑙𝑖𝑞𝑢𝑖𝑑
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+(1)
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+Liquid
+Category
+Edible Oil
+Beer
+Milk
+Water
+Coke
+Pepsi
+
+Permittivity
+(real part)
+15.3
+36.2
+72.93
+76.7
+80.75
+83.65
+
+RSS
+(db)
+-40.67
+-35.39
+-33.39
+-31.97
+-31.00
+-30.33
+
+-34
+
+Theoretical Value
+Measured Value
+
+Measured RSS (db)
+
+Table 1. The relative permittivity (real
+part) and measured RSS of mmWave signals reflected by different liquids.
+
+116:5
+
+-36
+-38
+-40
+-42
+-44
+
+20
+
+30
+
+40
+50
+60
+70
+Alcohol Content in Liquors (%)
+
+80
+
+Fig. 4. Measured RSS values of mmWave signals reflected by
+liquors with different alcohol concentrations.
+
+When identifying different liquids in the same container, 𝑆𝑐𝑜𝑛𝑡𝑎𝑖𝑛𝑒𝑟 is constant, so 𝑆𝑡𝑎𝑟𝑔𝑒𝑡 is only affected by 𝑆𝑙𝑖𝑞𝑢𝑖𝑑 ,
+which can be formulated by Friis Transmission Formula [40]:
+𝑆𝑙𝑖𝑞𝑢𝑖𝑑 = 𝑆𝑖𝑛𝑝𝑢𝑡 𝐺𝑡 𝐺𝑟
+
+𝜆
+· 𝑅𝑙𝑖𝑞𝑢𝑖𝑑
+4𝜋 (2𝑑)
+
+(2)
+
+where 𝑆𝑖𝑛𝑝𝑢𝑡 denotes the strength of the signal entering into the liquid, 𝐺𝑡 and 𝐺𝑟 denote the gain of transmitting
+and receiving antennas, 𝑑 is the distance from the radar, 𝜆 is the wavelength of the mmWave, and 𝑅𝑙𝑖𝑞𝑢𝑖𝑑 denotes
+the reflection coefficient determined by the liquid. When performing identification at the same distance, all
+parameters except 𝑅𝑙𝑖𝑞𝑢𝑖𝑑 in Eq. 2 are constant. According to Fresnel Equations [40], 𝑅𝑙𝑖𝑞𝑢𝑖𝑑 can be formulated as :
+𝑅𝑙𝑖𝑞𝑢𝑖𝑑 =
+
+𝑛𝑙𝑖𝑞𝑢𝑖𝑑 − 𝑛𝑖𝑛𝑝𝑢𝑡
+2𝑛𝑖𝑛𝑝𝑢𝑡
+=1−
+𝑛𝑙𝑖𝑞𝑢𝑖𝑑 + 𝑛𝑖𝑛𝑝𝑢𝑡
+𝑛𝑙𝑖𝑞𝑢𝑖𝑑 + 𝑛𝑖𝑛𝑝𝑢𝑡
+
+(3)
+
+where 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 denotes the refractive index of the liquid, and 𝑛𝑖𝑛𝑝𝑢𝑡 denotes that of the input material which is
+composed of the container and air. (Here we regard the other materials except liquid as one complex material.)
+′
+′′
+The refractive index
+√︃ is√︁only related to material’s permittivity 𝜀 = 𝜀 + 𝜀 [40], where refractive index 𝑛 can be
+formulated as 𝑛 = 12 ( (𝜀 ′) 2 + (𝜀 ′′) 2 + 𝜀 ′). According to Eq. 2 and Eq. 3, when performing identification with the
+same setup, RSS of signals reflected by liquid 𝑆𝑙𝑖𝑞𝑢𝑖𝑑 is only related to the refractive index, which is determined by
+the permittivity of the liquid 𝜀. It theoretically shows that reflection RSS indeed indicates the unique characteristic of
+the liquid, which could be used to distinguish different liquids.
+To validate this, we conduct preliminary measurements using liquids with different permittivity and calculate
+the average RSS. As shown in Table 1, we list the relative permittivity of several commonly seen liquids at
+room temperature [42] and the average of measured RSS values. From the table, liquid with lower permittivity
+reflects mmWave signals with lower RSS. It meets our reflection model that the reflection coefficient of the
+liquid is negatively correlated with the permittivity. In particular, we utilize the reflection model to theoretically
+predict RSS values for liquors of different alcohol concentrations, which are shown in Fig. 4 (denoted by the black
+line). The theoretical values are obtained by putting the corresponding permittivity of different liquors into our
+reflection model. The overall trend is that RSS decreases as the alcohol concentration increases. We note that the
+permittivity of alcohol is much lower than that of water (25.7 [41] compared to 76.7), hence the permittivity of
+liquor drops when the alcohol content increases. It meets our reflection model that liquid with lower permittivity
+reflects mmWave signals with lower RSS, which demonstrates the effectiveness of our reflection model.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:6
+
+•
+
+Liang et al.
+
+2.2
+
+Challenges
+
+The identification of slight content changes in liquid can bring huge impacts to daily life, which helps to determine
+the alcohol content in liquid, monitor the spoilage of milk, and even distinguish edible and rubbing alcohol. The
+fine-grained liquid identification is difficult due to the rather slight differences among the reflected signals. In
+order to obtain robust reflected signals, the existing wireless sensing methods [5, 6, 37] propose to fix the position
+of the container and employ a huge container with over 3000ml test liquid. This limits the ubiquitous application
+of wireless sensing in daily life. On the other hand, mmWave provides precise perception data of surrounding
+objects and makes it possible to achieve more flexible identification that can break the limitation of a narrow
+sensing zone. However, it suffers from severe location interference.
+In daily life, even if the container is carefully repositioned, very minimal location changes will inevitably
+occur. We illustrate the slight location changes in Fig.5(a). The minimal position changes in repositioning are
+unavoidable and aggregate the difficulty in performing fine-grained identification. It limits the existing material
+identification method [39, 48, 61] and they can only perform coarse-grained identification, such as distinguishing
+liquid and carpet.
+
+-36
+
+Rotation
+
+Displacement
+
+RSS of Rx4 (dB)
+
+Radar
+
+Alcohol Content 56%
+
+-36.5
+-37
+-37.5
+-38
+
+(a) Container location changes
+
+Alcohol Content 55%
+
+-38.5
+
+-38
+
+-37.5
+RSS of Rx3 (dB)
+
+-37
+
+-36.5
+
+(b) RSS values of liquors with different alcohol content
+
+Fig. 5. Illustration of location interference. The repositioning of the container often leads to slight position changes, i.e.
+rotation or displacement. It aggravates the difficulty of identifying similar liquids with slight received signal strength (RSS)
+difference.
+
+To better illustrate the challenge of fine-grained identification under location interference, we conduct experiments where we repeat the repositioning of the container 100 times and record the detailed signal variances. More
+specifically, we employ a plastic cylindrical cup with 400ml volume to represent the container which is commonly
+seen in daily life. We pour 350ml liquids into the container and place the container at a distance of 40cm from the
+radar. We employ two liquors with a fine-grained difference in alcohol content as test liquids, respectively with
+55% and 56% ABV. Fig.5(b) plots the received signal strength (RSS) value received by two antennas on the same
+radar. During experiments, we carefully reposition the container with much effort to ensure the location of the
+container is similar to before. There is still a large variance among samples belonging to the same category. As
+shown in Fig.5(b), the margin of RSS values difference in the same category is up to 1.5dB, which easily leads
+to confusion with other liquids. From Fig.5(b), we can also observe that a considerable number of samples are
+confused together, which is illustrated by the overlap part of red and blue ellipses. It indicates that they are hard
+to distinguish and a novel identification method is required to perform fine-grained identification.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+Input
+Coarse Signal
+
+Focus
+Peak Zone
+
+Multiple Antennas
+Signal Processing
+
+Material Classification
+
+Feature
+Extraction from
+Multi-antennas
+
+RC-Net
+
+Target Feature
+
+Reflection
+Information
+Location
+Information
+
+Location
+Information
+
+Calibration
+Feature
+
+Adaptive Fusion
+Reflection
+Information
+
+Reflection
+Feature
+
+116:7
+
+Predicted
+Category
+Material
+Dependent
+Feature
+
+Liquors
+55%
+alc/vol
+
+Fig. 6. System workflow of FG-LiquID. The inputs of sensed coarse signals are first processed with FFT and are further
+cropped to focus on the peak zone, which contains discriminative fine-grained information. Then we use the multi-antenna
+signal processing (MASP) to extract reflection and precise location information, taking advantage of multiple antennas.
+Finally, we design a novel neural network, RC-Net, to perform fine-grained liquid identification. Besides the extraction
+of reflection features from reflection information, RC-Net generates calibration features based on the precise location
+information. They are further harmoniously fused with adaptive weights, which are generated based on the automatic
+evaluation of the extent of location interference.
+
+3
+
+SYSTEM OVERVIEW
+
+FG-LiquID is focused on robust fine-grained liquid identification by utilizing mmWave signals sensed from
+multiple antennas. Fig. 6 shows the workflow of FG-LiquID. Different from existing methods that apply all
+sensed signals [39, 48], we focus on the peak zone in the spectrum, which indicates the target zone and contains
+informative features for fine-grained identification.
+Then we utilize the advantages of multi-antennas to obtain precise location information. Together with
+reflection information, they are fed into RC-Net to generate material-dependant features for the prediction of
+fine-grained category. Besides reflection features, RC-Net extracts calibration features from location information,
+which are further used to remove the location interference. The adaptive fusion module learns to evaluate the
+extent of location interference and fuses the extracted features harmoniously according to the impact of location
+interference.
+Specifically, we first apply a high-pass filter to remove the low-frequency noise, so as to eliminate the environmental noise. Then we employ the fast Fourier transform (FFT) and crop the spectrum to focus on the most
+informative region, i.e., select the peak zone based on the maximum RSS value. More specifically, FG-LiquID
+feeds the signal data of the peak zone into the following two key components:
+• Multiple Antennas Signal Processing Module. We design a novel processing method, MASP, for signals
+processing in multi-antenna scenarios. On the one hand, we calculate the RSS value of signals sensed
+in each antenna. On the other hand, we further calculate the precise location information, i.e., angle of
+arrival (AoA), utilizing the phase differences among receiving antennas. It provides significant information
+for FG-LiquID to be aware of the slight location changes and to further evaluate the specific impact of
+location interference. Together with reflection information, they are fed into RC-Net to perform fine-grained
+identification.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:8
+
+•
+
+Liang et al.
+
+• Material Classification Module. To enable robust fine-grained identification, we further design a novel
+neural network, named RC-Net. RC-Net consists of three components: calibration feature extraction,
+reflection feature extraction, and adaptive fusion module. RC-Net learns to extract calibration features from
+the precise location information generated by MASP. The learning-based extraction establishes a complex
+mapping relationship among slight location changes and the corresponding interference. We further take
+into account that the same location changes could bring different extents of interference to different liquids,
+due to different reflection rates. Hence, we design an adaptive fusion module to choose different weights
+based on different calibration and reflection features. Taking advantage of the elaborate design, RC-Net
+automatically calibrates the reflection features and obtains robust fine-grained material-dependent features.
+Finally, RC-Net predicts the fine-grained category of the test liquid utilizing the material-dependent features.
+
+4
+
+MULTIPLE ANTENNAS SIGNAL PROCESSING
+
+In this section, we first give the key observation that how does location interference affect signals of each antenna.
+Then we introduce the details of the data processing method, MASP, that utilizes signals received from multiple
+antennas.
+
+How Does Location Interference Affect Signals of Multi-Antenna
+
+Rx4
+
+Rx2
+
+Rx3
+
+Tx1
+
+Tx2
+
+(a) Radar Sensor
+
+RSS (dB)
+
+Rx1
+
+-30
+
+RSS (dB)
+
+4.1
+
+-30
+
+Rx1
+Rx4
+
+-32
+-34
+
+Rx2
+Rx3
+
+-32
+-34
+0
+
+20
+
+40
+60
+80
+The Nth time of measurement
+
+100
+
+(b) RSS of water measured 100 times
+
+Fig. 7. The illustration of antenna arrays and RSS value changes caused by location interference in different receiving
+antennas. We repeat the repositioning of a cup of water 100 times and record the corresponding RSS values. 𝑇 𝑥 denotes the
+transmitting antenna and 𝑅𝑥 denotes the receiving antennas. As shown in (b), the impact location interference for antennas
+on the same side, i.e., Rx1 and Rx4, Rx2 and Rx3, is highly correlated.
+
+In order to study the impact of location interference on signals obtained from multiple antennas, we adopt a
+mmWave radar as illustrated in Fig.7(a) to conduct experiments. We configure the radar’s working mode as one
+Tx (Transmitting antenna) to transmit and four Rx (Receiving antenna) to receive. In experiments, we reposition
+a cup of water 100 times at a distance of 0.4 m to the radar and record the receiving signals of four Rx. Fig.7(b)
+plots the change of RSS values in 100 times of measurements. The key observation is that although RSS values
+change variously in different times of measurement due to location interference, they are highly correlated for
+antennas on the same side, i.e., Rx1 and Rx4, Rx2 and Rx3. We further calculate the Pearson Correlation Coefficient
+of Rx1 and Rx4, Rx2 and Rx3, which is 0.8528 and 0.9880 respectively. It shows the extremely high correlation of
+location interference’s impacts on antennas on the same side.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+Rx1
+Rx4
+
+Rx3
+
+Object
+
+θ
+
+-39
+
+RSS (dB)
+
+Rx2
+
+liquors 53%
+liquors 55%
+liquors 56%
+liquors 75%
+
+-38
+-40
+-41
+-42
+-43
+-44
+
+(a) Angle of Arrival (AoA)
+
+-36
+
+liquors 53%
+liquors 55%
+liquors 56%
+liquors 75%
+
+-37
+
+RSS (dB)
+
+-37
+
+Radar
+
+116:9
+
+-38
+-39
+-40
+
+0.05
+
+0.1
+AoA (rad)
+
+(b) Receiving Signals of Rx1
+
+0.15
+
+0.05
+
+0.1
+AoA (rad)
+
+0.15
+
+(c) Receiving Signals of Rx2
+
+Fig. 8. The illustration of AoA and the relationship between RSS value and AoA. We collect 400 samples for liquors with
+different alcohol content. Then we utilize signal data of Rx1 and Rx2 to calculate AoA and plot the value of AoA and RSS in
+(b) and (c). With the object’s displacement shown in (a) that increases the azimuth AoA 𝜃 , the RSS value of Rx1’s receiving
+signal drops, while that of Rx2 rises.
+
+We suppose the main reason is that the location change of container generally occurs in the horizontal direction.
+It leads to synchronous impacts on antennas of the same side, which are placed in the same horizontal position.
+For instance, as shown in Fig. 8(a), when the location of the target moves clockwise with the azimuth angle
+increase of 𝜃 , the distance from the object to Rx1 and Rx4 will increase by 𝑑 ∗ 𝑠𝑖𝑛𝜃 , while the distance to Rx2 and
+Rx3 will decrease by 𝑑 ∗ 𝑠𝑖𝑛𝜃 , where 𝑑 denotes the original distance between object and radar. Since RSS value is
+negatively correlated with the antenna-target distance, the location change results in RSS drop for Rx1, together
+with RSS increase for Rx2.
+To validate our hypothesis, we calculate the azimuth angle of arrival (AoA) utilizing the signal receiving from
+Rx1 and Rx2. AoA refers to the angle between the target and the facing direction of radar, as illustrated by 𝜃
+in Fig. 8(a). It can accurately represent fine-grained location changes taking advantage of the phase difference
+between receiving antennas [54]. We collect 100 samples of four liquors with different alcohol content as test
+liquids. During experiments, we repeat the repositioning of the container 100 times, where the minimal location
+changes include slight rotation and displacement. Fig. 8(b) and Fig. 8(c) show the calculated azimuth AoA and
+corresponding RSS values for Rx1 and Rx2 respectively. As we expected, when azimuth AoA increases, the RSS
+value of signal peaks received by Rx1 drops while that of Rx2 increases. This observation validates our hypothesis
+and inspires us that precise location information, such as AoA, may be helpful to address the variation of RSS
+values caused by location interference. As shown in Fig. 8(c), liquors with the alcohol content of 53% and 55%
+ABV are difficult to distinguish only using the RSS information, but they can be distinguished with the extra
+information of AoA.
+Taking advantage of this observation, we can infer the impact of location interference based on the precise
+location information, i.e., AoA, which is obtained from the phase difference of two adjacent receiving antennas.
+Our main idea is to calibrate the receiving signals and remove the location interference, which will be further
+discussed in Sec. 5. Here we propose MASP, a novel method to process the multi-antenna signals. Besides reflection
+information, MASP extracts precise location information, i.e., distance to radar, azimuth AoA, and elevation AoA.
+In the following subsection, we summarize the detailed process of MASP.
+
+4.2
+
+Detailed Process of MASP
+
+In this section, we first describe the pre-processing that focuses on the target zone, then we show the details of
+MASP’s feature extraction method utilizing multi-antennas.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+Liang et al.
+
+0.8
+
+Rx1
+Rx2
+Rx3
+Rx4
+
+Amplitude
+
+0.7
+0.6
+
+-20
+
+0.5
+0.4
+
+Rx1
+Rx2
+Rx3
+Rx4
+
+-40
+
+RSS (dB)
+
+116:10 •
+
+-60
+-80
+
+0
+
+10
+
+30
+40
+Samples
+(a) Time-domain IF signal
+20
+
+50
+
+60
+
+-100
+
+0.3
+
+0.45
+0.5
+0.55
+Distance
+(m) transformation
+(b) Spectrum after FFT
+0.35
+
+0.4
+
+0.6
+
+Fig. 9. Time-domain signals acquired by four receiving antennas and the corresponding results after FFT transformation.
+
+4.2.1 Pre-processing. Different from previous mmWave-based material identifiers [39, 48] that employ all sensed
+signals to perform identification, we first perform FFT to transform the signal into the spectrum. Then we crop the
+peak zone as the target zone to extract features. The key intuition is that the target feature is gathered in a small
+zone on the spectrum, which is the peak zone with the rather high RSS values. For discriminative fine-grained
+information, we need to take a closer look at the target zone, which means focusing on the target zone for finer
+information. We give an illustration in Fig. 9 for a better understanding, where mmWave signals are reflected by
+a cup of water in the distance of 0.4 m to the radar. Fig. 9(a) shows the intermediate frequency (IF) signal in time
+domain, whereas Fig. 9(b) shows the transformed data after the transformation of range-FFT. The range data is
+obtained taking advantage of FMCW radar’s characteristics [22]. As shown in Fig. 9(b), the peak in the range
+of 0.4 m to 0.45 m indicates the presence of the detected object. Hence, the peak zone contains discriminative
+features for fine-grained identification. Inspired by [8], we propose to extract material-dependent features based
+on the peak zone. Specifically, we select consecutive 𝑁 samples in the range of 2 m with the rather highest RSS
+values as data from the target zone. Then we employ the multiple antennas data processing method, named
+MASP, to further process these data and extract target features, including reflection and location features.
+4.2.2 Target Feature Extraction with Multiple Antennas. After obtaining multi-antennas data of the peak zone as
+input, MASP further extracts the reflection and location information of the target. Specifically, MASP extracts
+RSS values 𝑅 of samples in the peak zone in each antenna as reflection information. Then MASP utilizes the
+advantage of multiple receiving antennas in mmWave radar sensor to extract precise location information, i.e.,
+distance to radar, azimuth AoA, and elevation AoA.
+We can obtain azimuth AoA 𝜃 with the measured phase difference Δ𝜙 12 between Rx1 and Rx2 as following:
+𝜃 = 𝑠𝑖𝑛 −1 (
+
+𝜆Δ𝜙 12
+)
+2𝜋𝐿12
+
+(4)
+
+where 𝜆 is the wavelength of the mmWave signal, and 𝐿12 denotes the length of spacing between Rx1 and Rx2.
+Similarly, we can obtain elevation AoA 𝛽 with the measured phase difference Δ𝜙 34 between Rx4 and Rx3 as
+follows:
+𝜆Δ𝜙 43
+𝛽 = 𝑠𝑖𝑛 −1 (
+)
+(5)
+2𝜋𝐿43
+where 𝐿43 denotes the length of spacing between Rx4 and Rx3.
+Together with the distance to radar 𝑑 and the reflection information 𝑅, we construct the output vector of target
+® 𝜃,
+® 𝛽,
+® 𝑅).
+® Here the vector contains features of 𝑁 samples in peak zone extracted
+features as follows: 𝑓𝑡𝑎𝑟𝑔𝑒𝑡 = (𝑑,
+from four receiving antennas. Hence 𝑓𝑡𝑎𝑟𝑔𝑒𝑡 has the shape of 𝑁 × 4 × 4. Note that, features of Rx1 and Rx2 share
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+Input
+
+d θ Location
+dθ
+Information
+β
+θ
+β
+Rx1
+
+R
+
+N x 12
+
+N x 256
+
+Reflection Feature Extraction
+
+Rx4
+
+R Reflection
+Information
+R
+
+Features
+
+32 64 128 256 256
+
+Nx4
+
+16 64 128 256 256
+
+Fully Connected Layer
+–BatchNorm–ReLU
+
+N x 256
+
+Softmax & repeat
+
+Prediction
+
+Adaptive Fusion
+
+Calibration Feature Extraction
+
+d
+
+116:11
+
+N x 256
+64
+
+1
+
+shared
+64
+
+W
+Nx1
+
+N x 256
+
+Nx1
+
+N x 256
+
+1
+
+Maxpooling
+
+1-W
+
+k
+
+256
+k
+output
+scores
+
+Fully Connected Layer
+–Softmax
+
+Fig. 10. The architecture of RC-Net. The network takes the target feature generated by MASP as input, which contains
+information of 𝑁 signal samples from 4 antennas. The input vectors are divided into location and reflection information,
+which are further fed into the two feature extraction modules separately. Then output features are fused adaptively by
+calculating the corresponding weights. The output of RC-Net is classification scores for 𝑘 categories. Numbers marked on
+the network unit indicate the channel size of Fully-Connected Layer. Note that weights 𝑊 are expanded as the shape of
+features before applied to the channel-wise multiplication.
+
+the same value of azimuth AoA 𝜃 , while features of Rx1 and Rx4 share the same value of elevation AoA 𝛽 in the
+vector.
+
+5
+
+MATERIAL CLASSIFICATION WITH RC-NET
+
+In this section, we introduce how to perform fine-grained identification with the target feature 𝑓𝑡𝑎𝑟𝑔𝑒𝑡 generated
+by MASP. Two main challenges arise when trying to realize this: (i) The extraction of fine-grained discriminate
+features that determines the fine-grained category. (ii) The removal of location interference that aggregates
+fine-grained identification.
+Here we propose a novel neural network, RC-Net, to address the above two challenges, which automatically
+learns to extract fine-grained material-dependent features and removes the location interference in a harmonious
+way. RC-Net focuses on extracting features of the peak zone, utilizing multi-layer design with non-linear
+transformation. It meets our demands of a strong ability in capturing fine-grained features from minimal signal
+differences. Moreover, for the removal of location interference, RC-Net needs to infer the detailed impact based
+on the precise location information. RC-Net implements this with two novel components: calibration feature
+extraction module and the adaptive fusion module. Taking the precise location information as input, the calibration
+module employs the multi-layer design to generate the calibration feature, which is the estimation of location
+interference impact. Then the adaptive fusion module automatically infers fusion weights of calibration and
+reflection features and fuses them harmoniously to obtain robust material-dependent features.
+
+5.1
+
+Network Structure
+
+In Fig. 10, we illustrate the architecture of RC-Net. RC-Net has three components: calibration feature extraction
+module, reflection feature extraction module, and adaptive fusion module. Here we describe the workflow of
+® 𝜃,
+® 𝛽),
+® and reflection information
+RC-Net. First, we divide the input vectors into location information 𝑓𝑙𝑜𝑐 = (𝑑,
+® Then, we separately feed location information 𝑓𝑙𝑜𝑐 into the calibration module and feed reflection
+𝑓𝑟𝑒 𝑓 = (𝑅).
+information 𝑓𝑟𝑒 𝑓 into the reflection module. After obtaining features, we design a novel adaptive fusion module
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:12 •
+
+Liang et al.
+
+Table 2. Channels of the Feature Extraction Module.
+
+Layer No.
+1
+2
+3
+4
+5
+
+Calibration Module
+Input Channels Output Channels
+36
+32
+32
+64
+64
+128
+128
+256
+256
+256
+
+Layer No.
+1
+2
+3
+4
+5
+
+Reflection Module
+Input Channels Output Channels
+12
+16
+16
+64
+64
+128
+128
+256
+256
+256
+
+to fuse these features. The fusion module will generate weights adaptively based on the two kinds of features.
+Finally, RC-Net outputs the corresponding scores, which indicate the possibility of belonging to each category.
+5.1.1 Calibration and Reflection Feature Extraction Module. In order to better focus on the fine-grained signal
+distinction, FG-LiquID has selected the most informative signal samples in the peak zone of the spectrum. The
+number of samples is denoted as 𝑁 . Considering that the target objects may have different sizes, the specific value
+of 𝑁 should enable flexible selection. Inspired by PointNet [28], we extract features of each sample independently
+with the multi-layer perceptron (MLP) and aggregate these features with max-pooling for final classification.
+Specifically, we design a 5-layer MLP to satisfy the complexity in extracting features. In the basic unit of MLP, we
+further incorporate the fully connected (FC) layer with a non-linear transformation to strengthen the sensitivity
+of the minute signal distinction. We implement the non-linear transformation with one batch normalization
+layer [13] and ReLU activation layer [20].
+As shown in Fig. 10, we build the calibration and reflection feature extraction module with a similar structure.
+Table 2 shows the details of FC layer channels in each module. Specifically, the calibration module takes 𝑓𝑙𝑜𝑐 as
+input, which has the dimension of 𝑁 × 4 × 3. It is flattened to the dimension of 𝑁 × 12 before being fed into
+neural networks. Through the non-linear transformation of the 5-layer MLP, the calibration module generates the
+calibration features, which is the estimation of the location interference impact. On the other hand, the reflection
+module learns to generate the fine-grained reflection features, which enlarges the minimal signal distinction and
+contains discriminate information for fine-grained identification. Finally, the calibration and reflection feature
+extraction module output features of the same size, which will be fused in the following module.
+5.1.2 Adaptive Fusion Module. Considering that the magnitude of calibration is different in various situations,
+our network should automatically choose the magnitude of calibration according to different feature values. We
+further design a novel adaptive fusion module to generate the calibrated features as material-dependent features.
+The calculation of material-dependent features 𝐹𝑚 can be formulated as follows:
+𝐹𝑚 = 𝑤 ∗ 𝐹𝑐 + (1 − 𝑤) ∗ 𝐹𝑟
+
+(6)
+
+where 𝐹𝑐 indicates the calibration features, 𝐹𝑟 indicates the reflection features, 𝑤 is the automatically generated
+adaptive weights, and ∗ denotes the channel-wise multiplication.
+For the calculation of weights 𝑤, we use the learning-based method to extract weights-dependent features that
+indicate the importance of calibration and reflection features. The calculation can be formulated as follows:
+𝑤=
+
+𝑒𝑥𝑝 (𝜓 (𝐹𝑐 ))
+𝑒𝑥𝑝 (𝜓 (𝐹𝑐 )) + 𝑒𝑥𝑝 (𝜓 (𝐹𝑟 ))
+
+(7)
+
+where 𝜓 indicates the learnable parameters. Specifically, we employ two fully connected layers to extract weightsdependent features as shown in Fig. 10. Channel numbers of the two FC layers are 64 and 1 separately. Note
+that the parameters are shared in the weights-dependent feature extractors used for calibration and reflection
+features. In this way, the value of weights 𝑤 can be adaptively chosen to judge the magnitude of calibration on
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+Restaurant
+
+Classroom
+
+116:13
+
+Hall
+mmWave Radar
+
+Dormitory
+
+Meeting room
+Liquid in a
+Plastic Cup
+
+Sensed
+Signals
+
+Fig. 11. Experimental environments and the setup of FG-LiquID.
+
+the reflection feature. Finally, we expand the shape of weights 𝑤 to the same shape of features 𝐹𝑐 and 𝐹𝑚 before
+conducting the Hadamard product with features.
+
+5.2
+
+Training Details
+
+We employ the softmax cross-entropy loss [16] as the training loss. Given the output vector 𝑥 ∈ R𝑘 and the
+corresponding ground truth label 𝑦 ∈ {1, ..., 𝑘 }, the loss function is formulated as:
+𝑒𝑥𝑝 (𝑥 𝑦 )
+𝐿(𝑥) = −𝑙𝑜𝑔𝑝 𝑦 (𝑥) = −𝑙𝑜𝑔 Í𝑘
+𝑐=1 𝑒𝑥𝑝 (𝑥𝑐 )
+
+(8)
+
+where 𝑘 indicates the number of categories.
+We train RC-Net utilizing the Adam optimizer. The initial learning rate is set to be 0.005 and weight decay is
+set to be 10−5 . We decay the learning rate at the factor of 0.8 every 2 epochs. The batch size in our experiment is
+480. We train the network for 300 epochs.
+
+6 IMPLEMENTATION
+6.1 Configuration
+6.1.1 Hardware. We build the prototype of FG-LiquID using BGT60TR24 [33], an FMCW radar that utilizes
+mmWave radio at the frequency range from 57 GHz to 64 GHz. As shown in Fig.7(a), the radar has 2 transmitting
+antennas and 4 receiving antennas. The two transmitters can work alternatively using TDM (Time Division
+Multiplexing) technology at a gain of at least 5 dB. We set the radar working mode as using only the first Tx
+antenna to transmit and 4 Rx antennas to receive data. We set the ADC sample rate as 2 MHz, the number of
+samples per chirp is 256, and the number of chirps per frame is 1. The chirp duration time is 0.128 ms and the
+frame rate is 40 frames per second. The range resolution of the radar is 2.15 cm and it has a sensing range of up
+to 3.2 m. We connect the radar with a laptop via USB to obtain the original signal data.
+6.1.2 Software. We interact with the radar using the official Matlab interface and implement the data processing
+method, i.e., FFT, and MASP with Python scripts. Moreover, we build RC-Net with the Pytorch framework [1],
+which is one of the most popular frameworks for neural networks. The training of RC-Net is completed on a
+computer running Ubuntu 16.0 with a CPU of 2.5GHz and a GPU of Tesla V100. The overall training time only
+takes 7 minutes for 300 epochs. The model size of RC-Net is only 0.95 MB with 0.24 M parameters, which is
+light-weighted enough with great potential for deployment on mobile devices.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:14 •
+
+Liang et al.
+
+Table 3. 30 Different Liquids as Tested Targets.
+
+1
+6
+11
+16
+21
+26
+
+6.2
+
+Fanta
+Sprite
+red wine
+sunflower seed oil
+liquors(38%)
+liquors(56%)
+
+2
+7
+12
+17
+22
+27
+
+milk
+beer
+vinegar
+olive oil
+liquors(43%)
+liquors(60%)
+
+3
+8
+13
+18
+23
+28
+
+skimmed milk
+water
+coffee
+soybean oil
+liquors(52%)
+liquors(62%)
+
+4
+9
+14
+19
+24
+29
+
+Pepsi
+soda
+peanut oil
+liquors(22%)
+liquors(53%)
+liquors(68%)
+
+5
+10
+15
+20
+25
+30
+
+Coke
+mineral water
+corn oil
+liquors(33%)
+liquors(55%)
+liquors(75%)
+
+Experimental Setup
+
+Following LiquID [42], we conduct experiments in five indoor environments with different multipath effects,
+i.e., an empty hall, a restaurant, a dormitory, a meeting room, and a classroom. The empty hall represents the
+environment with a low multipath effect, while the other four environments stand for the environment with a rich
+multipath effect, which even suffers from the interference of human activity. Fig. 11 illustrates the experimental
+environments and setup in our system. In our experiments, we use a plastic cylindrical cup as the container.
+Its height is 15cm and the diameter is 6cm, which represents containers that are commonly seen in daily life.
+Considering the size of the container, the parameter 𝑁 in Sec. 5.1.1 is set to be 3. It indicates the target zone of
+about 6.3cm, which is sufficient to cover the range of the container.
+
+7
+
+EVALUATION
+
+We conduct a series of experiments to evaluate the performance FG-LiquID. First, we build a benchmark for
+fine-grained liquid identification with 30 different liquids and evaluate FG-LiquID on the benchmark. Then we
+validate the performance of FG-LiquID in five different scenarios, at different distances, and in containers with
+different materials. Next, we conduct micro-benchmark experiments to verify the effectiveness of MASP and
+RC-Net. Finally, two interesting case studies are conducted to show the application of FG-LiquID in real-life
+scenarios.
+
+7.1
+
+Dataset
+
+As shown in Table 3, we choose 30 different liquids to build the benchmark and evaluate the fine-grained
+classification performance of FG-LiquID. All liquids are bought from a supermarket, including liquors with
+different alcohol content. Following the procedure of RadarCat [48], we collect data samples of 30 different
+liquids twice a day for five days. For each liquid, we pour 350ml into the container and place it 40 cm away
+from the radar. In each session, we repeat the placement ten times with slight and random displacement and
+orientation. During each repositioning, the displacement range is within -3 cm and 3 cm, and the orientation
+angle is within -15 degrees and 15 degrees. After each repositioning, we turn on the mmWave radar for 10 seconds
+as a warm-up and then record signals received by 4 receiving antennas. The temperature of all liquids is at room
+temperature between 26 ◦ C and 29 ◦ C. Totally, we collect 3000 data samples in the environment of an empty hall.
+The dataset has 100 samples for each liquid category. We perform the evaluation on the benchmark with 5-fold
+cross-validation. It means we randomly divide the data set into five subsets equally and conduct five experiments
+with one of them as the test set each time. The accuracy results are calculated from the average of 5 results.
+
+7.2
+
+System-Level Evaluation
+
+7.2.1 Overall Performance. First, we sort and number liquid categories according to the average RSS value.
+The ordered liquid categories are shown in Table 3. Note that, we put liquors with different alcohol content
+as the same category in the ranking and put them together at the end for clear comparison. Then we evaluate
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+116:15
+
+Fig. 12. Identification performance of FG-LiquID for 30 liquids.
+
+FG-LiquID’s performance with 5-fold cross-validation. Fig. 12 shows the confusion matrix for the identification
+of 30 categories of testing liquids. FG-LiquID achieves an average accuracy of 97% across the 30 kinds of liquids.
+Importantly, FG-LiquID can accurately distinguish similar liquids, including liquors with 55% and 56 % ABV, Coke
+and Pepsi, sunflower seed oil, and soybean oil. From the figure, we can observe that the confusion samples are
+usually distributed in nearby grids, which is mainly due to the similarity of RSS value for nearby categories. For
+instance, 6% of Coke samples are mistakenly considered as Pepsi, while 9% of Sprite samples are considered as
+Coke. This is mainly due to the rather similar liquid properties, which makes the distinguishing more challenging.
+We also attempt to identify the same product of different brands to validate its generality. We collect extra 200
+samples of milk from two brands that are different from the training set. FG-LiquID achieves an accuracy of 99%,
+which validates the effectiveness of our method.
+We re-implement and compare with the state-of-the-art methods, i.e., RadarCat [48] and OSL [39]. RadarCat
+utilizes time-domain IF signals together with some hand-craft features as input, e.g., the absolute and average
+value of signals. RadarCat further selects random forest as the classifier and achieves an average accuracy of
+88.6%. Compared to RadarCat, FG-LiquID achieves an 8.4 % higher accuracy since FG-LiquID focuses on the
+target zone and further eliminates location interference to extract discriminate features. While OSL [39] uses
+the data in the format of range-AoA maps and employs 2D convolution neural networks to extract features
+across different ranges and angles. The format of range-AoA maps lacks the representation power of fine-grained
+differences, which is designed to focus on the coarse distinction among objects, such as distinguishing the material
+of tile and liquids. Hence, it is not suitable for fine-grained liquid identification. As shown in Fig. 13, FG-LiquID
+achieves 13.2% higher accuracy than OSL. The main reason for the improvement is FG-LiquID’s elaborate use of
+fine-grained information.
+For further comparison with the state-of-the-art neural networks, we re-implement two state-of-the-art CNNs,
+ResNet [11], and PointNet [28]. Fig. 13 shows the overall accuracy on the dataset, and we further report their
+performance on identifying liquors with similar alcohol content, i.e., 52%, 53%, 55%, and 56% ABV in Fig. 14.
+They achieve the overall accuracy of 92.7% and 93.8%, whereas their fine-grained identification performance is
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+PointNet
+
+100
+95
+90
+85
+80
+75
+70
+
+Ours
+
+Accuracy(%)
+
+ResNet
+
+OSL RadarCat ResNet PointNet Ours
+
+53%
+
+55%
+
+hall
+
+office
+
+56%
+
+E1
+
+90
+
+E3
+
+ResNet
+
+E4
+
+E5
+
+PointNet
+
+Ours
+
+3
+
+4
+
+80
+70
+60
+50
+1
+
+Feature 1
+(a) perplexity = 5
+
+E2
+
+Fig. 15. Performance in five
+indoor environments.
+
+restaurant
+
+Feature 2
+
+Feature 2
+
+dormitory
+
+52%
+
+Fig. 14. Accuracy for liquors
+with different alcohol content.
+
+Fig. 13. Overall performance
+comparison.
+classroom
+
+Accuracy(%)
+
+100
+95
+90
+85
+80
+75
+70
+
+Accuracy(%)
+
+100
+95
+90
+85
+80
+75
+70
+
+Liang et al.
+
+Accuracy(%)
+
+116:16 •
+
+Feature 1
+(b) perplexity = 45
+
+Fig. 16. Visualization of features of liquors 52% (blue) and
+53% (yellow) collected in different environments.
+
+2
+
+Fig. 17. Performance in the unknown
+environment with training data collected
+in different numbers of environments.
+
+significantly worse than FG-LiquID. Our method achieves 11.5% higher accuracy on 53% liquors and 55% liquors.
+This is mainly due to the elaborate design of RC-Net that utilizes precise location information to calibrate the
+reflection features and obtain more accurate material-dependent features.
+7.2.2 Impact of Environment. We repeat the experiment in other four indoor environments, i.e., a restaurant, a
+dormitory, a meeting room, and a classroom. The dormitory and meeting room represent environments with
+multipath effects caused by static objects, while the restaurant and classroom represent environments that have
+rich multipath effects caused by human activity. As the above experimental settings, in each environment, we
+collect 20 samples of each category shown in Table 3. Totally, we build a new dataset with 3000 samples that are
+collected in 5 environments. Then we train one model with 5-fold cross-validation and test it on test sets of 5
+different environments. Fig. 15 shows the comparison of accuracy in different environments. The average accuracy
+in restaurant, dormitory, meeting room, classroom, and the hall (denoted by E1, E2, E3, E4, E5) is 95.0%, 96.0%,
+94.3%, 95.4%, and 97.0% respectively. The experimental results verify the robustness of our system. The reason for
+robustness lies in that FG-LiquID focuses on the target feature, which removes the interference of surrounding
+objects. Moreover, the calibration mechanism described in Sec. 5 helps FG-LiquID to obtain much more robust
+features. Hence, FG-LiquID could perform robust and accurate identification in different environments.
+For a better understanding of the difference of data collected in different environments, we present the
+visualization of features belonging to liquors 52% and 53% ABV in Fig. 16. The two-dimensional features shown in
+the x-axis and y-axis of Fig. 16 are extracted by applying the t-Distributed Stochastic Neighbor Embedding (t-SNE)
+algorithm, which is a technique for high-dimensional data’s dimensionality reduction. It can automatically embed
+the high-dimensional data into two-dimensional space without supervision [4], where similar data samples will
+cluster together. We extract the two-dimensional features by feeding t-SNE with the material-dependent features
+extracted by RC-Net as the input, which are indeed the 256-dimensional features generated in the prediction stage.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+100
+90
+80
+70
+60
+50
+40
+
+52%
+
+53%
+
+54%
+
+55%
+
+0.4m 0.8m 1.2m 1.8m 2.0m
+
+Fig. 18. Performance with different
+distances between objects and radar.
+
+100
+
+Accuracy(%)
+
+liquors 53%
+
+Accuracy(%)
+
+liquors 52%
+
+Accuracy(%)
+
+100
+90
+80
+70
+60
+50
+40
+
+thick glass
+
+plastic
+
+Fig. 19. Identifying liquors in
+containers with different materials.
+
+peanut oil
+
+116:17
+
+soybean oil
+
+90
+80
+70
+60
+50
+
+plastic
+
+glass1
+
+glass2 all three
+
+Fig. 20. Identifying oil in containers of
+different materials. “glass1” and “glass2”
+denote thin and thick glass, separately.
+
+The t-SNE algorithm uses the parameter of "perplexity" to choose the number of nearest neighbors. The model
+with larger perplexity will focus more on the global information. In Fig. 16 ,we present two results generated
+with the perplexity of 5 and 45 to separately analyze the inner-category and inter-category difference of data.
+The left part of Fig. 16 shows that liquids of the same category may have different features due to the impact of
+different environmental noise. However, liquids that belong to different categories can still be clearly separated.
+As shown in the right part of Fig. 16, data samples of two extremely similar liquid (liquid 52% and 53% ABV)
+separately cluster in the lower-left corner and the upper-right corner. This indicates that our model is able to
+perform liquid identification in different environments.
+We further evaluate FG-LiquID’s performance in the unknown environment, i.e., testing in environments that
+are not included in the training set. We separately use data collected from different numbers of environments as
+the training set and test the performance with data of another environment. For instance, we separately utilize
+data of {E1}, {E1, E2}, {E1, E2, E3}, {E1, E2, E3, E4} as to train a model, and validate the performance with data
+of {E5}. Five environments are employed as the test set one by one to calculate an average accuracy. As shown
+in Fig. 17, the overall accuracy with one training environment is only 65.63% due to overfitting. However, it
+could be addressed with more training environments. When more environments, i.e., 2, 3, 4 environments, are
+included in the training set, FG-LiquID achieves accuracy of 80.2%, 84.5%, and 87.5%, respectively. This indicates
+that our model has great potential to work in unknown environments when it’s trained with data of multiple
+environments and it could be more generalized with data collected from more environments.
+We also test PointNet and ResNet in the unknown environment. Results are shown in Fig. 17. They also have
+the overfitting problem with training data collected in only one environment and perform better when data of
+more environments are used in training. These results show the common characteristic of machine learning
+methods that could be effective in unknown environments as long as the training set contains data from multiple
+environments.
+7.2.3 Impact of Radar-Object Distance. To verify the impact of distance between targets and radar on the
+identification performance, we conduct a set of experiments by placing the container at different distances. We
+employ liquors with 52% and 53% ABV as test liquids. In the experiments, we place the container with test liquids
+at five different distances, i.e., 0.4m, 0.8m, 1.2m, 1.8m, and 2.0m. At each distance, we collect 40 samples for each
+category. Totally, 400 samples are collected and fused to build the dataset. Then we train one model and evaluate
+it on test sets of different distances with 5-fold cross-validation.
+Fig. 18 shows the identification accuracy for test liquids at different distances. We have the following observations: (i) FG-LiquID achieves good identification performance with an average accuracy of 96% at three different
+distances within the range of 1.2m. It verifies that FG-LiquID enables robust fine-grained liquid identification
+at different distances. It benefits from FG-LiquID’s awareness of location changes due to the design of RC-Net
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:18 •
+
+Liang et al.
+peanut oil
+
+soybean oil
+without MASP
+
+with MASP
+
+Feature 2
+
+Accuracy(%)
+
+100
+95
+90
+85
+80
+75
+70
+
+Feature 1
+
+Fig. 21. Visualization of oils in
+the container of thick glass.
+
+SVM
+
+RF
+
+KNN
+
+RC-Net
+
+Fig. 22. Impact of MASP on
+identification performance.
+
+described in Sec. 5. (ii) In the range of 1.2m to 2.0m, the performance of FG-LiquID drops to an average accuracy
+of 86.5%. The main reason is that the longer distance leads to more severe signal attenuation, which makes the
+target features less distinctive compared with the environment noise. It could be addressed using radar with
+higher transmission power. In future work, we will attempt to enlarge the effective sensing range of FG-LiquID
+with other mmWave radars.
+7.2.4 Impact of Container Material. We conduct experiments in containers made of different materials to evaluate
+FG-LiquID’s performance. First, We validate FG-LiquID’s performance with four similar liquors (i.e., 52%, 53%,
+55%, and 56% ABV) in a cylindrical container that has a similar size as the plastic one and are made of thick
+glass. We adopt the same liquid volume and distance as the above experimental settings and train a new model
+with the samples in the new container. As shown in Fig. 19, in the container made of thick glass, our system
+could accurately distinguish different liquors at an average accuracy of 91%. In addition, we employ FG-LiquID
+to distinguish peanut oil and soybean oil in containers of different materials, i.e. plastic, thin glass, and thick
+glass. We separately collected 200 samples with each container (100 samples of peanut oil and 100 samples of
+soybean oil), and divide them into the training set(80%) and the test set(20%). We first train three models for
+each container, then we train an extra model for all three of them. As shown in Fig. 20, we present results of
+identifying different oils. For every single container, FG-Liquid achieves the accuracy of 100%, 97.5%, and 100%.
+With training samples of three containers as the training set, FG-LiquID could clearly distinguish different oils
+in all three containers at an average accuracy of 99.2%. It shows that our system can work well with different
+containers that are widely applied in daily life. For a better understanding of the difference between peanut and
+soybean oil in thick glass, we present the visualization of oils’ features that are generated by applying the t-SNE
+algorithm. As shown in Fig. 21, samples of two different oils are gathered in two corners with obvious inter-class
+differences. It shows FG-LiquID could precisely obtain the distinction between two similar liquids in a thick glass
+container.
+
+7.3
+
+Micro-benchmark Experiments
+
+In this subsection, we conduct micro-benchmark experiments to verify the effectiveness of MASP and RC-Net.
+The following experiments are all conducted on the 30-kind benchmark described in Sec.7.1. In each experiment,
+we train a new model with the corresponding modification and evaluate it with 5-fold cross-validation.
+7.3.1 Impact of MASP and RC-Net on Identification. We conduct the following experiments to verify the impact
+of MASP on identification performance, where we separately employ raw time-domain IF data and data generated
+by MASP as input. Then we leverage different machine learning methods to perform identification to compare
+with RC-Net. Besides RC-Net, we respectively employ Support Vector Machines (SVM), Random Forest (RF), and
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+FFT
+
+MASP
+
+100
+Accuracy(%)
+
+raw
+
+Accuracy(%)
+
+100
+95
+90
+85
+80
+75
+70
+
+single
+
+multiple
+
+Fig. 23. Impact of multi-antenna data
+on identification performance.
+
+116:19
+
+95
+
+(a)
+
+90
+
+a
+
+85
+80
+
+Re
+
+Re+Ca
+
+Re+Ca+AF
+
+Fig. 24. Performance with different
+modules in RC-Net.
+
+(b)
+
+Fig. 25. Identification accuracy for
+(a) fresh and spoiled milk;
+(b) edible and rubbing alcohol.
+
+K-Nearest Neighbor (KNN) as identification methods. When performing identification with RC-Net on the raw IF
+data, we employ the entire time-domain signal data as the input of two feature extraction modules respectively.
+As shown in Fig. 22, without MASP, the accuracy of RC-Net drops from 97% to 86.9%. It is mainly due to
+the absence of focus on the target zone and the lack of representative data format, which aggravates location
+interference. Compared with the performance using raw data, when employing the data generated by MASP as
+input, the identification accuracy of the other methods is improved by 6% to 8%. It verifies the effectiveness of
+MASP, which improves the performance of all identification methods. The main reason is that MASP helps to
+focus on the discriminate fine-grained information and it provides useful precise location information that helps
+identifiers to be aware of the minor location changes.
+We compare the performance of RC-Net with different machine learning methods, i.e., SVM, RF, and KNN.
+As shown in Fig. 22, using the data generated by MASP as input, RC-Net outperforms the other methods with
+significant margins, i.e., 5%, 5.5%, and 5.2%. It validates the effectiveness of RC-Net, which automatically calibrates
+features to eliminate location interference and obtains more precise fine-grained features.
+7.3.2 Verification of MASP’s Detailed Design. Here, we verify the effectiveness of MASP’s detailed design. MASP
+improves the identification accuracy due to two key points: (i) it utilizes multi-antenna data; (ii) it extracts precise
+location information. We conduct experiments to separately validate the effectiveness of two key points. Fig. 23
+plots the experimental results.
+First, we investigate the impact of multi-antenna data’s use on identification performance. As shown in Fig. 23,
+using time-domain IF signals of single-antenna as input leads to a drop of 9.6% accuracy, compared to utilization
+of all antennas. Further, we compare their performance after applying the range-FFT transformation to extract
+reflection information, i.e., RSS value, as input. The utilization of multi-antenna leads to an improvement of 6.4%,
+compared with using reflection information of a single antenna as input. The above improvements verify the
+important role of multi-antenna data, which also provides cross-antenna patterns that help to be aware of minute
+location changes.
+Next, we explore the impact of precise location information. Besides the reflection information of singleantenna, we add the extra precise location information calculated with adjacent antennas, which leads to 7.2%
+higher accuracy, similar to the improvement of employing multi-antenna reflection information. It verifies
+the effectiveness of the precise location, which can be applied alone to helps the identifier to obtain precise
+material-dependent features.
+We can observe from Fig. 23 that two key points of MASP are both effective when separate used and FG-LiquID
+achieves the best performance with both of them. These experimental results help us to explore the effectiveness
+of MASP’s detailed design, which shows the important role of both multi-antenna data and precise location
+information.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:20 •
+
+Liang et al.
+
+7.3.3 Verification of RC-Net’s Detailed Design. We further verify the impact of different modules in RC-Net. We
+only use the reflection feature extraction module to identify liquids and achieves an accuracy of 92%. Then we use
+both reflection and calibration feature extraction modules to extract features and simply employ channel-wise
+addition to fuse them. It achieves an accuracy of 94%. As shown in Fig. 24, we plot the results of only using
+reflection module (Re), both reflection and calibration module (Re+Ca), and adaptive fusion module (Re+Ca+AF).
+The experimental results verify the effectiveness of each component of RC-Net.
+
+7.4
+
+Case Study
+
+In this section, we conduct two interesting case studies which are common in daily life: (i) We apply FG-LiquID
+to detect whether milk is spoiled; (ii) We utilize FG-LiquID to distinguish rubbing or edible alcohol that both has
+75% ABV. These two case studies show typical examples among various future applications, which indicate the
+great potential to be applied to ensure the safety of beverages.
+7.4.1 Case I: Fresh or Spoiled Milk? Milk spoilage is difficult to accurately measure [24]. Many chemical sensors
+and biosensors need extra enrichment and take several hours to analyze the content changes [27]. Recently, many
+researchers [3, 30] try to utilize wireless passive sensors to monitor the spoilage of milk, which requires the
+milk to be placed within a short distance, i.e., 5cm. The short working distance limits their applications in many
+scenarios, e.g., in supermarkets that require a larger perception range. With a large sensing range of over 1.2m,
+FG-LiquID has great potential to be a good candidate for monitoring milk spoilage.
+We conduct experiments to verify the feasibility of distinguishing fresh and spoiled milk with FG-LiquID in a
+contactless way. Here, we train a new RC-Net model to perform the two-class classification that distinguishes
+fresh and spoiled milk. In experiments, We pour 350ml fresh milk into the container and place it 40cm away from
+the radar. Then we expose the milk in the air at a temperature of 28 ◦ C for 24 hours. Note that, the early spoilage
+of milk begins as early as 24 to 40 hours at room temperature [3]. Hence, as long as FG-LiquID can distinguish
+the milk exposed by 24 hours, it is sufficient to ensure the safety of drinking milk.
+We collect 100 samples for each category before and after the expiration to build the dataset. Then we conduct
+the 5-fold cross-validation that chooses 80% as the training set and 20% as the test set each time. Fig. 25(a) plots
+the confusion matrix of distinguishing fresh and spoiled milk. FG-LiquID achieves excellent performance that it
+can accurately identify spoiled milk at an accuracy of 100%. It verifies that FG-LiquID is sensitive enough to be
+aware of milk quality, which means FG-LiquID could be a promising candidate for food quality monitoring.
+7.4.2 Case II: Rubbing or Edible Alcohol? Rubbing alcohol is used for disinfection, which has more additives
+and impurities than edible alcohol [15]. Accidental ingestion of rubbing alcohol, which is usually mistakenly
+considered to be edible alcohol, could be harmful to human health [50]. Distinguishing them with the same alcohol
+content is quite challenging due to the extremely similar characteristic. Here we test the limits of FG-LiquID
+in fine-grained liquid identification by employing the rubbing and edible alcohol as test liquids that have the
+same alcohol content,i.e., 75% ABV. As the above experimental settings, we train a new RC-Net model to perform
+two-class classification. In the experiment, we also collect 100 samples for each alcohol that is poured into the
+plastic cup that is placed 40cm away. Then we evaluate FG-LiquID with the 5-fold cross-validation as above.
+As shown in Fig. 25(b), we plot the confusion matrix of distinguishing rubbing and edible alcohol. FG-LiquID
+achieves an average accuracy of 99%, which indicates that FG-LiquID can precisely distinguish these two extremely
+similar liquids. Specifically, the identifying accuracy of rubbing is 98%, which means FG-LiquID could be used to
+inform the warning information that the alcohol is not edible.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+Target 2
+
+-30
+
+-50
+
+Target 3
+
+One Target
+Two Targets
+Three targets
+
+-40
+
+Target 2
+
+Target 1
+Target 3
+
+RSS (dB)
+
+-50
+-60
+
+-80
+
+(a) Placement of Muti-Targets
+
+-60
+-65
+
+-70
+
+0.3
+
+-55
+
+RSS(dB)
+
+Target 1
+
+Radar
+
+0.6
+0.7
+0.8
+0.9
+Distance
+(m)in three scenarios
+(b) Measured signals
+0.4
+
+116:21
+
+0.5
+
+1
+
+Three targets
+Two targets
+One target
+
+-70
+
+0%
+33% 56%
+Alcohol content in liquid by volume
+(c) RSS of different liquids in Target 2
+
+Fig. 26. The feasibility of identifying multiple targets. We place three liquid targets at different distances: 40cm, 60cm, and
+80cm. Then we remove Target 3 and Target 1 gradually and record the reflected signals. The RSS value of signals reflected by
+Target 2 changes very little, which verifies the feasibility of identifying Target 2 ignoring the other targets.
+
+8
+
+DISCUSSION AND FUTURE WORK
+
+In this section, we first demonstrate the feasibility of FG-LiquID in identifying multiple targets simultaneously.
+Then we discuss three aspects from which our system can be further improved in future work.
+
+8.1
+
+Feasibility of Identifying Multiple Targets Concurrently
+
+Due to the large perception range of FG-LiquID, it may sense multiple targets at the same time. In particular,
+we conduct a series of experiments to verify the feasibility of simultaneously identifying the multiple targets.
+As shown in Fig. 26(a), we place three containers in front of the radar at different angles and distances. The
+distance between targets and radar is 40cm, 60cm, and 80cm, respectively. As shown by the red line in Fig. 26(b),
+we can clearly observe three peaks in the RSS-range map. Then we gradually remove Target 3 and Target 1 to
+monitor the RSS changes of Target 2. Black and blue lines in Fig. 26(b) indicate signals sensed in scenarios with
+two objects and one object respectively, from which we observe that RSS value reflected by target 2 at the range
+of 0.6m has little change. This observation verifies that the reflected signals of Target 2 are little affected by the
+surrounding objects. It means that FG-LiquID can obtain robust features in multi-target scenarios.
+We further conduct a quantitative analysis to evaluate the feasibility of identifying the material of Target 2.
+We separately pour three kinds of 350 ml liquids into the container of Target 2, i.e., water and liquors of 33% and
+56% ABV. Note that we only change the liquid category of Target 2 and keeps the same content (350ml water) of
+Target 1 and Target 3 in experiments. Then we repeat experiments in three scenarios: placing three targets at
+the same time, placing Target 2 and Target 1, and only placing Target 2. Fig. 26(c) plots the RSS value of signals
+reflected by Target 2 with three kinds of liquids in the above three scenarios. We can clearly observe that the
+removal of other targets has little impact on signals reflected by Target 2, and we can easily distinguish different
+liquid categories without being affected by the other targets. These observations verify the feasibility of our
+system to identify multiple targets. We will further explore how to achieve the fine-grained identification of
+multiple targets using FG-LiquID, which is left for future work.
+
+8.2
+
+Identifying the Randomly Placed Objects
+
+Since mmWave has a rather short wavelength, the sensed mmWave signals are severely affected by the minimal
+multi-path effects [61], and it is difficult to analyze the diffraction model in unknown scenarios [52]. Currently, we
+have verified that FG-LiquID works well at the pre-set positions in different scenarios, where we have collected
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:22 •
+
+Liang et al.
+
+data as parts of the training set. However, FG-LiquID fails to identify randomly placed objects due to the lack of
+training data. To address this, huge amounts of data need to be collected in order to measure the reflected signals
+of targets that are placed at different angles and distances. We plan to make more efforts to complete huge data
+collection in future work, including more practical scenarios and explore more about building the diffraction
+model.
+
+8.3
+
+Identifying the Moving Target
+
+In many scenarios, e.g., airport or bus station, containers carried by pedestrians are not static. Liquid identification
+with moving containers is more challenging, since the movement will cause large changes in the reflected signals
+that may overwhelm the signal reflected from the target liquid. We plan to solve the problem by eliminating the
+effect of movement. In particular, the Doppler effect has to be taken into account. In future work, we plan to
+extend the model of FG-LiquID with an extra module, which takes the moving speed, phase changes, and the
+moving direction as input data and estimates the effect of movement on signals so as to calibrate the received
+signals.
+
+8.4
+
+Identifying with Different Containers
+
+8.4.1 Container Specification. Currently, FG-LiquID has several requirements on the container specification.
+Firstly, in order to perform robust identification with random rotation, the container shape should be regular and
+symmetrical to ensure a similar reflection surface. The cylindrical container is the best choice for our system.
+Secondly, the performance of FG-LiquID degrades when using the metal container due to severe signal attenuation
+when penetrating through the container. It makes minimal differences for similar liquids in reflected signals more
+difficult to distinguish.
+8.4.2 Cross-container Identification. We have verified the performance of FG-LiquID with plastic and glass
+containers respectively. But when we change the container to an unknown one, we need to collect another set of
+data with the new container. Removing such dependence on a specific container is still very challenging due to
+the complex wave propagation model for different containers. In future work, we desire to achieve cross-container
+identification to make our system more robust towards daily usage.
+
+9
+
+RELATED WORK
+
+Although many recent researches have been devoted to material identification using wireless signals, it remains
+a challenging task to build a robust system for flexible and convenient fine-grained liquid identification in daily
+life. Existing methods can be divided into two groups: identification methods with dedicated devices and methods
+that rely on ubiquitous wireless signals.
+
+9.1
+
+Material Identification
+
+9.1.1 Conventional Methods. Traditionally, material identification relies on expensive dedicated instruments to
+provide precise prediction [29, 31, 34, 35]. The absorption and emission characteristics of materials under different
+light frequencies of the spectroscopy are analyzed to identify the material. In chemical sensing, researchers use
+the optical spectroscopy based detection techniques to detect explosives in water solutions at volumes less than
+60nL [35]. It uses optical fibers as sensors dipped into the water solution to collect signals and further utilizes
+spectrometer to analyze spectroscopy information. Recently, some researchers [29] propose to identify liquids
+using photoacoustic effect. This approach requires utilizing lights with various frequencies to illuminate the
+liquid and use the optical spectroscopy information to distinguish different materials. Considering the high-cost
+and expensive instruments, these optical spectroscopy based methods are not suitable for ubiquitous applications
+in daily life.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+116:23
+
+Table 4. Comparison of Material Identification Methods with Wireless Signals.
+
+Method
+LiquID [5]
+WiMi [6]
+IntuWition [53]
+TagScan [37]
+TagTag [42]
+RF-EATS [10]
+RadarCat [48]
+RSA [61]
+OSL [39]
+mSense [40]
+Ours
+
+Radio
+UWB
+WiFi
+WiFi
+RFID
+RFID
+RFID
+mmWave
+mmWave
+mmWave
+mmWave
+mmWave
+
+Setup
+Specific Zone
+Specific Zone
+Portable
+Specific Zone
+Instrumented
+Portable
+Portable
+Portable
+Portable
+Portable
+Portable
+
+Container
+2700 ml
+3700 ml
+N/A
+9000ml
+5500ml
+N/A
+N/A
+N/A
+N/A
+N/A
+400ml
+
+Targets for Identification
+33 liquids
+10 liquids
+5 types (e.g. copper, aluminum)
+6 solids, 10 liquids
+7 solids, 16 liquids
+7 liquid groups(e.g. fake/authentic medicine)
+26 objects (e.g. eraser, sponge)
+39 objects (e.g. desktop, keyboard)
+4 types (carpet, tile, liquid, laminate)
+5 types, 21 objects (e.g. book, drywall)
+30 extremely similar liquids
+
+9.1.2 Mobile and Ubiquitous Computing Methods. CapCam [49] proposes to identify liquids leveraging the
+flashlight and camera of the smartphone. This vision-based method bears some limits: it requires the liquid to
+be uncovered and visible and raises privacy threats. Due to the feasibility of noninvasive and invisible material
+identification, recently substantial effort has been done to explore wireless signal based solutions, such as
+RFID [10, 37, 42], UWB [5], Wi-Fi [6, 53], and mmWave [39, 40, 48, 61]. We summarized their difference in Table 4.
+They can be divided into two groups depending on the utilization of penetrating or reflected signals.
+Penetrating signal based methods require multiple devices placed on either side of the target and analyze
+changes of penetrating signals, such as LiquID [5], WiMi [6], and TagScan [37]. LiquID [5] shines UWB signals
+through a large dedicated liquid-filled container, which has a size of 38cm × 36cm × 2cm. WiMi [6] sets two
+devices at each side of a 2700ml beaker and utilizes changes of penetrating WI-Fi signals to distinguish 10 liquids.
+TagScan [37] attaches an RFID tag on a 9000ml cup that is placed directly upon and in contact with the antenna.
+These penetration signal based method suffers from the burdensome setup and their perception area are limited
+to a specific small zone. The bulky container also hinders the development of ubiquitous applications in daily life.
+Recently, efforts are made to explore solutions with reflection signals, which enables a more flexible and
+portable setup. Tagtag [42] proposes to move the reader to a second location and in turn, reads at two locations
+to remove the impact of reader-tag distance. Although Tagtag enables more flexible container placement, the
+requirement of movement (using a robot to carry the reader and antenna) makes the use of TagTag unpleasant.
+Besides the inconvenience of twice measurements and the attachment of tags, Tagtag still requires a bulky
+cylindrical container(5500ml,13 times larger than ours) and a large volume (3000ml, 10 times more than ours) of
+test liquids. This limits the ubiquitous real-life application of TagTag. RF-EATS [10] identifies authentic and fake
+liquid food contained in bottles with RFID stickers placed on the surface. Utilizing reflection signals of RFID in the
+near-filed(within 20 cm), it achieves an accuracy of 90% for 7 pairs of liquid. RF-EATS also suffers from the short
+perception range and bulky devices due to the limitation of the dual-frequency excitation device. IntuWition [53]
+proposes to utilize reflected Wi-Fi signals to distinguish five different materials. It leverages 4 Wi-Fi cards (three
+as receiving antennas and one as transmission) to identify materials that 0.42 m away in both indoor and outdoor
+spaces. It only achieves coarse-grained identification and only works for large targets(3’ × 3’).
+Compared with long antennas of Wi-Fi and the bulky devices used in RF-EATS, light and compact mmWave
+radar is more attractive for ubiquitous application. Some researchers have explored the feasibility of mmWave
+based identification for objects with different materials and shapes. RSA [61] predicts the top 3 object category
+among 39 candidates relying on reflection loss of 60GHz mmWave. RadarCat [48] utilizes 60GHz mmWave
+radar to touch and identify 26 everyday objects. OSL [39] moves a further step to identify targets of the same
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:24 •
+
+Liang et al.
+
+shape but belonging to 4 different materials, i.e., carpet, tile, liquid, and laminate. OSL focuses on coarse-grained
+identification, which takes different types of liquids as the same category. The very recent work, mSense [40],
+proposes to reuse a 60GHz networking chipset and distinguishes 21 daily objects together with 5 types of materials
+at a distance of 20 cm, i.e., woods, plastic, ceramic, water, and aluminum. Different from the existing methods, we
+propose FG-LiquID to achieve material identification at a more fine-grained level, i.e., distinguishing the minimal
+difference of liquid characteristics, such as 52 % and 53% ABV. It focuses on the small but informative target region
+to extract discriminative features and addresses location interference by taking advantage of multi-antennas
+data to calibrate signals and in turn, eliminates the adverse effects. In this way, FG-LiquID could serve as a good
+candidate solution for flexible, accurate, and robust fine-grained liquid identification.
+
+9.2
+
+mmWave Radio Based Sensing
+
+With the rapid development of 5G technologies [25, 43, 59], 5G mmWave wireless signal has attracted lots of
+attention [7, 9, 55, 56]. The short wavelength and high directionality of mmWave lead to the precise perception of
+the surrounding environment. Hence, mmWave sensing has a huge amount of ubiquitous applications, including
+imaging [60, 61], environment mapping [23, 57], human tracking [2, 51], human activity recognition [18, 32],
+and gait recognition [14, 26, 45]. mmWave is also employed for the identification of minimal movements, such
+as gesture recognition [21, 38] and vital sign monitoring [36, 46, 47]. These researches verify the possibility of
+fine-grained wireless sensing with mmWave.
+
+9.3
+
+Neural Networks for Fine-grained Identification
+
+Due to the strong feature representation ability [12, 58], neural networks have achieved great success in visual
+identification. For instance, ResNet [11] outperforms human-level performance on image classification, and
+PointNet [28] achieves an accuracy of 89.2% on 3-dimension point cloud classification. Recently, more and
+more researches extend neural networks to fine-grained identification, such as distinguishing different kinds
+of birds [8], cars [44], and dogs [17]. Especially, RA-CNN [8] proposes to recursively focus on regions that
+containing fine-grained information and scale them up to extract rich features at multiple scales. These works
+have validates the huge potential of applying neural networks in the field of fine-grained identification. Recent
+works in mmWave based material identification also have employed machine learning methods. RadarCat [48]
+applies SVM and random forest as the classifier. They are only appropriate for few-shot learning and lack the
+ability of learning complex nonlinear relations, especially in multi-environment applications. OSL [39] focuses
+on addressing the large intraclass variations in material identification. It uses one-shot learning to handle this
+with a Siamese neural network, which ignores the small intraclass differences. It’s not suited to our fine-grained
+task that requires focusing on the minute difference among similar liquids.
+
+10
+
+CONCLUSION
+
+In this paper, we propose FG-LiquID, which achieves robust fine-grained liquid identification with 60GHz FMCW
+mmWave radar. FG-LiquID focuses on the target zone that contains the fine-grained information, to extract
+discriminative features. FG-LiquID employs a custom-designed neural network to automatically eliminate the
+adverse impact of the container’s minor displacement, and in turn, enables robust liquid identification. Our
+evaluation verifies that the performance improvement of FG-LiquID in a benchmark of 30 different liquids, with
+an average accuracy of 97%. Moreover, it can successfully distinguish extremely similar liquids, such as liquids
+with alcohol concentration difference of only 1% ABV, fresh and spoiled milk, rubbing and edible alcohol. We
+believe FG-LiquID could be a promising candidate for fine-grained liquid identification in daily life with numerous
+applications.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+116:25
+
+ACKNOWLEDGMENTS
+The work is supported in part by the Funds for Creative Research Groups of China under Grant No. 61921003,
+NSFC (61720106007 and 61772084), the 111 Project (B18008), the Youth Top Talent Support Program, and BUPT
+Excellent Ph.D. Students Foundation (CX2021201). Anfu Zhou and Huadong Ma are corresponding authors.
+
+REFERENCES
+[1] 2021. Pytorch. https://pytorch.org/.
+[2] Fadel Adib, Zachary Kabelac, Dina Katabi, and Robert C. Miller. 2014. 3D Tracking via Body Radio Reflections. In Proceedings of the 11th
+USENIX Symposium on Networked Systems Design and Implementation, NSDI 2014, Seattle, WA, USA, April 2-4, 2014. 317–329.
+[3] S. Bhadra, D. J. Thomson, and G. E. Bridges. 2012. A wireless passive pH sensor for real-time in vivo milk quality monitoring. In
+SENSORS, 2012 IEEE. 1–4.
+[4] Binu Melit Devassy, Sony George, and Peter Nussbaum. 2020. Unsupervised Clustering of Hyperspectral Paper Data Using t-SNE. J.
+Imaging 6, 5 (2020), 29.
+[5] Ashutosh Dhekne, Mahanth Gowda, Yixuan Zhao, Haitham Hassanieh, and Romit Roy Choudhury. 2018. LiquID: A Wireless Liquid
+IDentifier. In Proceedings of the 16th Annual International Conference on Mobile Systems, Applications, and Services, MobiSys 2018, Munich,
+Germany, June 10-15, 2018. 442–454.
+[6] Chao Feng, Jie Xiong, Liqiong Chang, Ju Wang, Xiaojiang Chen, Dingyi Fang, and Zhanyong Tang. 2019. WiMi: Target Material
+Identification with Commodity Wi-Fi Devices. In 39th IEEE International Conference on Distributed Computing Systems, ICDCS 2019,
+Dallas, TX, USA, July 7-10, 2019. 700–710.
+[7] Carlo Fischione, Dimitrios Koutsonikolas, Sundeep Rangan, Ljiljana Simic, Joerg Widmer, Xinyu Zhang, and Anfu Zhou. 2019. Guest
+Editorial Millimeter-Wave Networking. IEEE J. Sel. Areas Commun. 37, 12 (2019), 2649–2652.
+[8] J. Fu, H. Zheng, and T. Mei. 2017. Look Closer to See Better: Recurrent Attention Convolutional Neural Network for Fine-Grained Image
+Recognition. In 2017 IEEE Conference on Computer Vision and Pattern Recognition (CVPR). 4476–4484.
+[9] Yasaman Ghasempour, Muhammad Kumail Haider, Carlos Cordeiro, Dimitrios Koutsonikolas, and Edward W. Knightly. 2018. MultiStream Beam-Training for mmWave MIMO Networks. In Proceedings of the 24th Annual International Conference on Mobile Computing
+and Networking, MobiCom 2018, New Delhi, India, October 29 - November 02, 2018. 225–239.
+[10] Unsoo Ha, Junshan Leng, Alaa Khaddaj, and Fadel Adib. 2020. Food and Liquid Sensing in Practical Environments using RFIDs. In 17th
+USENIX Symposium on Networked Systems Design and Implementation, NSDI 2020, Santa Clara, CA, USA, February 25-27, 2020. 1083–1100.
+[11] Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun. 2016. Deep Residual Learning for Image Recognition. In 2016 IEEE Conference
+on Computer Vision and Pattern Recognition, CVPR 2016, Las Vegas, NV, USA, June 27-30, 2016. 770–778.
+[12] Jie Hu, Li Shen, and Gang Sun. 2018. Squeeze-and-Excitation Networks. In 2018 IEEE Conference on Computer Vision and Pattern
+Recognition, CVPR 2018, Salt Lake City, UT, USA, June 18-22, 2018. 7132–7141.
+[13] Sergey Ioffe and Christian Szegedy. 2015. Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate
+Shift. In Proceedings of the 32nd International Conference on Machine Learning, ICML 2015, Lille, France, 6-11 July 2015. 448–456.
+[14] Xinrui Jiang, Ye Zhang, Qi Yang, Bin Deng, and Hongqiang Wang. 2020. Millimeter-Wave Array Radar-Based Human Gait Recognition
+Using Multi-Channel Three-Dimensional Convolutional Neural Network. Sensors 20, 19 (2020), 5466.
+[15] Jr. King, LeRoy H., Kent P. Bradley, and Jr. Shires, Dana L. 1970. Hemodialysis for Isopropyl Alcohol Poisoning. JAMA 211, 11 (03 1970),
+1855–1855.
+[16] Takumi Kobayashi. 2019. Large Margin In Softmax Cross-Entropy Loss. In 30th British Machine Vision Conference 2019, BMVC 2019,
+Cardiff, UK, September 9-12, 2019. 139.
+[17] Jonathan Krause, Hailin Jin, Jianchao Yang, and Fei-Fei Li. 2015. Fine-grained recognition without part annotations. In IEEE Conference
+on Computer Vision and Pattern Recognition, CVPR 2015, Boston, MA, USA, June 7-12, 2015. 5546–5555.
+[18] Soo Min Kwon, Song Yang, Jian Liu, Xin Yang, Wesam Saleh, Shreya Patel, Christine Mathews, and Yingying Chen. 2019. Demo:
+Hands-Free Human Activity Recognition Using Millimeter-Wave Sensors. In 2019 IEEE International Symposium on Dynamic Spectrum
+Access Networks, DySPAN 2019, Newark, NJ, USA, November 11-14, 2019. 1–2.
+[19] B. Langen, G. Lober, and W. Herzig. 1994. Reflection and transmission behaviour of building materials at 60 GHz. In 5th IEEE International
+Symposium on Personal, Indoor and Mobile Radio Communications, Wireless Networks - Catching the Mobile Future., Vol. 2. 505–509 vol.2.
+[20] Yuanzhi Li and Yang Yuan. 2017. Convergence Analysis of Two-layer Neural Networks with ReLU Activation. In Advances in Neural
+Information Processing Systems 30: Annual Conference on Neural Information Processing Systems 2017, 4-9 December 2017, Long Beach, CA,
+USA. 597–607.
+[21] Jaime Lien, Nicholas Gillian, Mustafa Emre Karagozler, Patrick Amihood, Carsten Schwesig, Erik Olson, Hakim Raja, and Ivan Poupyrev.
+2016. Soli: ubiquitous gesture sensing with millimeter wave radar. ACM Trans. Graph. 35, 4 (2016), 142:1–142:19.
+
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+116:26 •
+
+Liang et al.
+
+[22] Haipeng Liu, Yuheng Wang, Anfu Zhou, Hanyue He, Wei Wang, Kunpeng Wang, Peilin Pan, Yixuan Lu, Liang Liu, and Huadong Ma.
+2020. Real-time Arm Gesture Recognition in Smart Home Scenarios via Millimeter Wave Sensing. Proc. ACM Interact. Mob. Wearable
+Ubiquitous Technol. 4, 4 (2020), 140:1–140:28.
+[23] Chris Xiaoxuan Lu, Stefano Rosa, Peijun Zhao, Bing Wang, Changhao Chen, John A. Stankovic, Niki Trigoni, and Andrew Markham.
+2020. See through smoke: robust indoor mapping with low-cost mmWave radar. In MobiSys ’20: The 18th Annual International Conference
+on Mobile Systems, Applications, and Services, Toronto, Ontario, Canada, June 15-19, 2020. 14–27.
+[24] Michael Lu and Nam Sun Wang. 2017. Chapter 7 - Spoilage of Milk and Dairy Products. In The Microbiological Quality of Food, Antonio
+Bevilacqua, Maria Rosaria Corbo, and Milena Sinigaglia (Eds.). Woodhead Publishing, 151 – 178.
+[25] Mukesh Kumar Maheshwari, Mamta Agiwal, Navrati Saxena, and Abhishek Roy. 2019. Directional Discontinuous Reception (DDRX) for
+mmWave Enabled 5G Communications. IEEE Trans. Mob. Comput. 18, 10 (2019), 2330–2343.
+[26] Zhen Meng, Song Fu, Jie Yan, Hongyuan Liang, Anfu Zhou, Shilin Zhu, Huadong Ma, Jianhua Liu, and Ning Yang. 2020. Gait Recognition
+for Co-Existing Multiple People Using Millimeter Wave Sensing. In The Thirty-Fourth AAAI Conference on Artificial Intelligence, AAAI
+2020, New York, NY, USA, February 7-12, 2020. 849–856.
+[27] Arshak Poghossian, Hanno Geissler, and Michael J. Schöning. 2019. Rapid methods and sensors for milk quality monitoring and spoilage
+detection. Biosensors and Bioelectronics 140 (2019), 111272.
+[28] Charles Ruizhongtai Qi, Hao Su, Kaichun Mo, and Leonidas J. Guibas. 2017. PointNet: Deep Learning on Point Sets for 3D Classification
+and Segmentation. In 2017 IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2017, Honolulu, HI, USA, July 21-26, 2017.
+IEEE Computer Society, 77–85.
+[29] Tauhidur Rahman, Alexander Travis Adams, Perry Schein, Aadhar Jain, David Erickson, and Tanzeem Choudhury. 2016. Nutrilyzer:
+A Mobile System for Characterizing Liquid Food with Photoacoustic Effect. In Proceedings of the 14th ACM Conference on Embedded
+Network Sensor Systems, SenSys 2016, Stanford, CA, USA, November 14-16, 2016. 123–136.
+[30] R. Raju, G. E. Bridges, and S. Bhadra. 2020. Wireless Passive Sensors for Food Quality Monitoring: Improving the Safety of Food Products.
+IEEE Antennas and Propagation Magazine 62, 5 (2020), 76–89.
+[31] Chenjun Shi, Ji Zhu, Mingqian Xu, Xu Wu, Yan Peng, and Wenzheng Bao. 2020. An Approach of Spectra Standardization and Qualitative
+Identification for Biomedical Materials Based on Terahertz Spectroscopy. Sci. Program. 2020 (2020), 8841565:1–8841565:8.
+[32] Akash Deep Singh, Sandeep Singh Sandha, Luis Garcia, and Mani B. Srivastava. 2019. RadHAR: Human Activity Recognition from Point
+Clouds Generated through a Millimeter-wave Radar. In Proceedings of the 3rd ACM Workshop on Millimeter-wave Networks and Sensing
+Systems, mmNets@MobiCom 2019, October 25, 2019, Los Cabos, Mexico. 51–56.
+[33] Project Soli. 2019. https://www.google.com/atap/project-soli/.
+[34] Monika Szymanska-Chargot, Justyna Cybulska, and Artur Zdunek. 2011. Sensing the Structural Differences in Cellulose from Apple
+and Bacterial Cell Wall Materials by Raman and FT-IR Spectroscopy. Sensors 11, 6 (2011), 5543–5560.
+[35] Georgios Tsiminis, Fenghong Chu, Stephen C. Warren-Smith, Nigel A. Spooner, and Tanya M. Monro. 2013. Identification and
+Quantification of Explosives in Nanolitre Solution Volumes by Raman Spectroscopy in Suspended Core Optical Fibers. Sensors 13, 10
+(2013), 13163–13177.
+[36] Fengyu Wang, Feng Zhang, Chenshu Wu, Beibei Wang, and K. J. Ray Liu. 2020. ViMo: Vital Sign Monitoring Using Commodity
+Millimeter Wave Radio. In 2020 IEEE International Conference on Acoustics, Speech and Signal Processing, ICASSP 2020, Barcelona, Spain,
+May 4-8, 2020. 8304–8308.
+[37] Ju Wang, Jie Xiong, Xiaojiang Chen, Hongbo Jiang, Rajesh Krishna Balan, and Dingyi Fang. 2017. TagScan: Simultaneous Target
+Imaging and Material Identification with Commodity RFID Devices. In Proceedings of the 23rd Annual International Conference on Mobile
+Computing and Networking, MobiCom 2017, Snowbird, UT, USA, October 16 - 20, 2017. 288–300.
+[38] Saiwen Wang, Jie Song, Jaime Lien, Ivan Poupyrev, and Otmar Hilliges. 2016. Interacting with Soli: Exploring Fine-Grained Dynamic
+Gesture Recognition in the Radio-Frequency Spectrum. In Proceedings of the 29th Annual Symposium on User Interface Software and
+Technology, UIST 2016, Tokyo, Japan, October 16-19, 2016. 851–860.
+[39] J. Weiß and A. Santra. 2018. One-Shot Learning for Robust Material Classification Using Millimeter-Wave Radar System. IEEE Sensors
+Letters 2, 4 (2018), 1–4.
+[40] Chenshu Wu, Feng Zhang, Beibei Wang, and K. J. Ray Liu. 2020. mSense: Towards Mobile Material Sensing with a Single Millimeter-Wave
+Radio. Proc. ACM Interact. Mob. Wearable Ubiquitous Technol. 4, 3 (2020), 106:1–106:20.
+[41] Jeffries. Wyman. 1931. THE DIELECTRIC CONSTANT OF MIXTURES OF ETHYL ALCOHOL AND WATER FROM -5 TO 40°. Journal of
+the American Chemical Society 53, 9 (1931), 3292–3301.
+[42] Binbin Xie, Jie Xiong, Xiaojiang Chen, Eugene Chai, Liyao Li, Zhanyong Tang, and Dingyi Fang. 2019. Tagtag: material sensing with
+commodity RFID. In Proceedings of the 17th Conference on Embedded Networked Sensor Systems, SenSys 2019, New York, NY, USA, November
+10-13, 2019. 338–350.
+[43] Dongzhu Xu, Anfu Zhou, Xinyu Zhang, Guixian Wang, Xi Liu, Congkai An, Yiming Shi, Liang Liu, and Huadong Ma. 2020. Understanding
+Operational 5G: A First Measurement Study on Its Coverage, Performance and Energy Consumption. In SIGCOMM ’20: Proceedings of
+the 2020 Annual conference of the ACM Special Interest Group on Data Communication on the applications, technologies, architectures, and
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+FG-LiquID: A Contact-less Fine-grained Liquid Identifier by Pushing the Limits of Millimeter-wave Sensing •
+
+116:27
+
+protocols for computer communication, Virtual Event, USA, August 10-14, 2020. 479–494.
+[44] Ke Yan, Yonghong Tian, Yaowei Wang, Wei Zeng, and Tiejun Huang. 2017. Exploiting Multi-grain Ranking Constraints for Precisely
+Searching Visually-similar Vehicles. In IEEE International Conference on Computer Vision, ICCV 2017, Venice, Italy, October 22-29, 2017.
+562–570.
+[45] Xin Yang, Jian Liu, Yingying Chen, Xiaonan Guo, and Yucheng Xie. 2020. MU-ID: Multi-user Identification Through Gaits Using
+Millimeter Wave Radios. In 39th IEEE Conference on Computer Communications, INFOCOM 2020, Toronto, ON, Canada, July 6-9, 2020.
+2589–2598.
+[46] Zhicheng Yang, Parth H. Pathak, Yunze Zeng, Xixi Liran, and Prasant Mohapatra. 2016. Monitoring vital signs using millimeter wave. In
+Proceedings of the 17th ACM International Symposium on Mobile Ad Hoc Networking and Computing, MobiHoc 2016, Paderborn, Germany,
+July 4-8, 2016. 211–220.
+[47] Zhicheng Yang, Parth H. Pathak, Yunze Zeng, Xixi Liran, and Prasant Mohapatra. 2017. Vital Sign and Sleep Monitoring Using Millimeter
+Wave. ACM Trans. Sens. Networks 13, 2 (2017), 14:1–14:32.
+[48] Hui-Shyong Yeo, Gergely Flamich, Patrick Schrempf, David Harris-Birtill, and Aaron Quigley. 2016. RadarCat: Radar Categorization for
+Input & Interaction. In Proceedings of the 29th Annual Symposium on User Interface Software and Technology, UIST 2016, Tokyo, Japan,
+October 16-19, 2016. 833–841.
+[49] Shichao Yue and Dina Katabi. 2019. Liquid Testing with Your Smartphone. In Proceedings of the 17th Annual International Conference on
+Mobile Systems, Applications, and Services, MobiSys 2019, Seoul, Republic of Korea, June 17-21, 2019. 275–286.
+[50] Fahim Zaman, Aslam Pervez, and Kenneth Abreo. 2002. Isopropyl alcohol intoxication: A diagnostic challenge. American Journal of
+Kidney Diseases 40, 3 (2002), e12.1 – e12.4.
+[51] Yunze Zeng, Parth H. Pathak, Zhicheng Yang, and Prasant Mohapatra. 2016. Poster Abstract: Human Tracking and Activity Monitoring
+Using 60 GHz mmWave. In 15th ACM/IEEE International Conference on Information Processing in Sensor Networks, IPSN 2016, Vienna,
+Austria, April 11-14, 2016. 25:1–25:2.
+[52] Daqing Zhang, Hao Wang, and Dan Wu. 2017. Toward Centimeter-Scale Human Activity Sensing with Wi-Fi Signals. Computer 50, 1
+(2017), 48–57.
+[53] Diana Zhang, Jingxian Wang, Junsu Jang, Junbo Zhang, and Swarun Kumar. 2019. On the Feasibility of Wi-Fi Based Material Sensing. In
+The 25th Annual International Conference on Mobile Computing and Networking, MobiCom 2019, Los Cabos, Mexico, October 21-25, 2019.
+41:1–41:16.
+[54] Anfu Zhou, Leilei Wu, Shaoqing Xu, Huadong Ma, Teng Wei, and Xinyu Zhang. 2018. Following the Shadow: Agile 3-D Beam-Steering
+for 60 GHz Wireless Networks. In 2018 IEEE Conference on Computer Communications, INFOCOM 2018, Honolulu, HI, USA, April 16-19,
+2018. 2375–2383.
+[55] Anfu Zhou, Shaoqing Xu, Song Wang, Jingqi Huang, Shaoyuan Yang, Teng Wei, Xinyu Zhang, and Huadong Ma. 2019. Robot Navigation
+in Radio Beam Space: Leveraging Robotic Intelligence for Seamless mmWave Network Coverage. In Proceedings of the Twentieth ACM
+International Symposium on Mobile Ad Hoc Networking and Computing, Mobihoc 2019, Catania, Italy, July 2-5, 2019. 161–170.
+[56] Anfu Zhou, Shaoqing Xu, Song Wang, Jingqi Huang, Shaoyuan Yang, Teng Wei, Xinyu Zhang, and Huadong Ma. 2020. Robotic
+Millimeter-Wave Wireless Networks. IEEE/ACM Trans. Netw. 28, 4 (2020), 1534–1549.
+[57] Anfu Zhou, Shaoyuan Yang, Yi Yang, Yuhang Fan, and Huadong Ma. 2019. Autonomous Environment Mapping Using Commodity
+Millimeter-wave Network Device. In 2019 IEEE Conference on Computer Communications, INFOCOM 2019, Paris, France, April 29 - May 2,
+2019. 1126–1134.
+[58] Bolei Zhou, Aditya Khosla, Àgata Lapedriza, Aude Oliva, and Antonio Torralba. 2016. Learning Deep Features for Discriminative
+Localization. In 2016 IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2016, Las Vegas, NV, USA, June 27-30, 2016.
+2921–2929.
+[59] Bingpeng Zhou, An Liu, and Vincent K. N. Lau. 2019. Successive Localization and Beamforming in 5G mmWave MIMO Communication
+Systems. IEEE Trans. Signal Process. 67, 6 (2019), 1620–1635.
+[60] Yibo Zhu, Yanzi Zhu, Zengbin Zhang, Ben Y. Zhao, and Haitao Zheng. 2015. 60GHz Mobile Imaging Radar. In Proceedings of the 16th
+International Workshop on Mobile Computing Systems and Applications, HotMobile 2015, Santa Fe, NM, USA, February 12-13, 2015. 75–80.
+[61] Yanzi Zhu, Yibo Zhu, Ben Y. Zhao, and Haitao Zheng. 2015. Reusing 60GHz Radios for Mobile Radar Imaging. In Proceedings of the 21st
+Annual International Conference on Mobile Computing and Networking, MobiCom 2015, Paris, France, September 7-11, 2015. 103–116.
+
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 5, No. 3, Article 116. Publication date: September 2021.
+
+

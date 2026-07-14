@@ -1,0 +1,2583 @@
+SOURCE: 大创\大创\参考论文\次要参考.pdf
+SUFFIX: .pdf
+SIZE: 4034014
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+1
+
+mmTaster: a mobile system for fine-grained and
+robust alcohol sensing
+Yumeng Liang ID , Pu Shi, Zixin Zheng, Lingyu Pu, Anfu Zhou ID , Member, IEEE,
+Huadong Ma ID , Fellow, IEEE
+Abstract—Wireless sensing offers a promising approach to identify the content of liquids without opening the container or directly
+touching the liquid. Although existing methods aim to achieve fine-grained identification, i.e., distinguishing a 1% v/v difference in
+alcohol content, they still have limitations in detecting highly deceptive counterfeit liquors that have much smaller content differences,
+sometimes as low as 0.2% v/v alcohol content. In this paper, we propose mmTaster, a mobile system that combines the mmWave
+radar with a smartphone to perform fine-grained and robust alcohol sensing. To achieve the desired fine granularity, we introduce a
+novel feature extraction model that exploits the unique reflection responses across multiple mmWave frequencies, which provide
+discriminative information about liquid content. Furthermore, we observe the serious interference of target displacement on
+identification performance, which hinders the various applications in mobile scenarios. To enhance the robustness, mmTaster
+incorporates a customized translation-invariant neural network, ConvNet, to remove the location interference and extract stable
+liquid-dependent features regardless of target displacement. Extensive experimental results demonstrate that mmTaster can accurately
+distinguish the alcohol differences as low as 0.2% v/v with an accuracy of over 90.8% even in scenarios involving diverse
+displacements and rotations.
+Index Terms—Liquid identifcation, wireless sensing, millimeter wave, alcohol sensing, counterfeit detection.
+
+F
+
+1
+
+I NTRODUCTION
+
+Recently the mobile computing community has witnessed significant efforts in advancing ubiquitous liquid
+sensing [1], [2], [3], [4], [5], [6], [7] for various applications
+related to food and beverage safety. Among these applications, alcohol sensing has garnered substantial attention [8],
+[9], [10], [11], [12], primarily due to the health and social
+issues associated with alcohol consumption and counterfeits [13], [14]. Epidemiological and clinical studies have
+demonstrated that alcoholic drinks are significant triggers
+of allergic responses, including asthma, rhinitis, and itching [15]. Therefore, many individuals, especially those with
+asthma, need to be cautious about the potential alcohol
+content in beverages. Additionally, the proliferation of counterfeit wines and other alcoholic beverages poses a growing
+threat, leading to significant economic losses. The European
+Union (EU) Intellectual Property Office estimates losses of
+up to €1.2 billion per year across the EU [16]. A useful way
+to detect fake liquors is to analyze the alcohol content [17],
+since it’s commonly made by diluting with water or refilling
+with cheaper alternatives [14], [18], [19].
+Traditional methods for counterfeit detection or alcohol
+content identification rely on expensive and specialized
+equipments typically found in labs [20], [21]. However, these
+methods are impractical for general consumers. To address
+this, recent research has explored the use of cheap commercial devices as alcohol sensors, such as smartphones [2], [12],
+LEDs [9], RFID [8], [10], WiFi [11], [22], and millimeter-wave
+•
+
+Yumeng Liang, Pu Shi, Zixin Zheng, Lingyu Pu, Anfu Zhou, and
+Huadong Ma are with Beijing Key Lab of Intell. Telecomm. Software
+and Multimedia, Beijing University of Posts and Telecomm., Beijing,
+China, 100876. E-mail: {liangym, shipu, zhengzixin, ply, zhouanfu,
+mhd}@bupt.edu.cn.
+
+Counterfeit
+(51.8% alcohol)
+Authentic
+(52% alcohol)
+
+d1
+θ
+Wine
+
+d2
+
+mmWave
+Radar
+Smartphone
+
+Fig. 1: Illustration of mmTaster, a handheld mobile system
+designed to detect highly deceptive counterfeits without the
+need to open the wine container, even when the alcohol content difference is as low as 0.2% v/v compared to authentic
+ones. The system can work robustly in scenarios involving
+random radar-target rotation and displacement.
+(mmWave) radar [1]. Despite the advancements, there are
+still notable limitations that hinder their practical application.
+Smartphone-based methods require specialized containers or bottle caps to generate specific mechanical waves [2],
+[4] or air bubbles [12], which restricts their usability and
+bothers lay customers. LED-based methods [9], [23] put
+submerging sensors into the liquid, which is invasive and
+impractical for sealed containers. In contrast, alcohol sensing using wireless signals [1], [8], [10], [11], [22] is contactless
+and non-invasive, allowing for identification without opening the container or directly touching the liquid content.
+Previous works like LiqRay [22] and PackquID [11] position
+the liquid target in a fixed region between long-size Wi-Fi
+antennas. While RF-EATS [8] and RFIQ [10] attach RFID
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+tags on the container and rely on the bulky excitation and
+reader devices to sense the liquid content. In comparison,
+the commercial mmWave radar used in our recent work,
+FG-LiquID [1], is only coin-size, making it more appealing
+as a portable and mobile device for everyday use.
+However, the existing wireless sensing methods still
+suffer from limitations that hinder their practical usage.
+(i) Limited ability to detect deceptive counterfeits. Counterfeit liquors are commonly produced by diluting with water
+or refilling with inferior and cheaper alternatives [14], [18],
+[19]. Our measurements reveal that highly deceptive counterfeits, i.e., other commercial liquors with lower quality and
+price, may only differ from authentic ones by 0.2% v/v
+alcohol. But the current fine-grained sensing methods, i.e.
+FG-LiquID [1] and LiqRay [22], can only distinguish alcohol
+concentration differences of 1% v/v.
+(ii) Poor generalizability that strictly restricts the positioning of the liquid target. Wireless sensing suffers from the
+interference of radar-target distance variance, so it strictly
+restricts the positioning of the liquid target [1], [3], [22],
+which bothers users to carefully adjust the target’s location.
+While a linear calibration method to address the random
+target displacement is proposed by Tagtag [6], it is not
+effective in mmWave sensing, due to the sensitivity of
+mmWave to target movement. Although our recent research
+FG-liquID [1] resolves minor location changes within 3 cm,
+it fails to tolerate larger changes in radar-target distances
+(e.g., 20 cm) and various sensing angles.
+To overcome these challenges, in this paper, we propose mmTaster, a handheld mobile system as illustrated in
+Fig. 1, which leverages a Commercial Off-The-Shelf (COTS)
+60 GHz mmWave radar connected to a smartphone to
+sense the liquid in a contactless manner. mmTaster utilizes
+the radar to transmit frequency-modulated-continuouswave (FMCW) mmWave signals towards the container, and
+captures the reflected signals to sense the liquid content
+without the need to open the container. It can accurately distinguish liquids with extremely minor content differences,
+such as 0.2% v/v alcohol content. Furthermore, mmTaster
+is designed to work robustly under random radar-target
+displacement and rotation, so that it can perform robustly
+in various daily life scenarios to obtain the alcohol content
+of a commercial drink that is casually placed.
+A comparison between mmTaster and other methods is
+present in Table 1.
+To address the requirements of fine-grained and robust
+alcohol sensing, mmTaster introduces two novel designs.
+(i) Pushing the limit of mmWave sensing into finer granularity by exploiting the unique reflection responses across multiple mmWave frequencies. Existing methods typically rely
+on reflections of a single frequency group to extract liquiddependent features, which is insufficient to capture finergrained content differences, such as 0.2% v/v alcohol. Different from them, mmTaster exploits the unique variation
+of liquid permittivity across multiple mmWave frequencies to
+obtain fine-grained and discriminative information about
+liquid contents. This is accomplished by introducing a
+resampling-based feature extraction module that efficiently
+extracts the inherent multi-frequency features contained in
+FMCW mmWave signals of a single chirp. By leveraging this
+module, mmTaster can unveil and exploit the fine-grained
+
+2
+
+TABLE 1: Comparison of state-of-the-art ubiquitous methods in alcohol sensing.
+Method
+
+Concentration
+
+Opening
+
+Portability and
+
+Identification
+
+container
+
+Robustness
+
+LiquidHash [12]
+
+30% v/v
+
+No
+
+High
+
+LiquID [3]
+
+20% v/v
+
+Yes
+
+Low
+
+RF-EATS [8]
+
+10% v/v
+
+No
+
+Middle
+High
+
+AI-light [9]
+
+2% v/v
+
+Yes
+
+Vi-Liquid [2]
+
+2% v/v
+
+Yes
+
+High
+
+TagTag [6]
+
+2% v/v
+
+No
+
+Middle
+
+LiqRay [22]
+
+1% v/v
+
+No
+
+Middle
+
+PackquID [11]
+
+1% v/v
+
+No
+
+Middle
+
+FG-liquID [1]
+
+1% v/v
+
+No
+
+Middle
+
+Ours
+
+0.2% v/v
+
+No
+
+High
+
+and discriminative information about liquid contents that
+is concealed within reflections across multiple mmWave
+frequencies, enabling precise sensing of liquid contents.
+(ii) Learning to calibrate the interference of location changes
+with translation-invariant neural networks. To ensure robust
+alcohol sensing and address the interference caused by
+liquid target displacement, mmTaster incorporates a customized neural network, named ConvNet. Unlike the previous method [1], which relies on distinct neuron connections to capture liquid features in different range bins
+and thus exhibits limited performance as the displacement
+range increases and varies significantly, ConvNet extracts
+the location-independent features in a translation-invariant
+manner. Specifically, ConvNet utilizes shared convolutional
+kernels with the same learnable parameters to capture features from different range bins. By sliding the convolutional
+kernels on the feature map of multiple range bins, ConvNet captures the reflection responses of the liquid and
+extracts them through downsampling. In this way, ConvNet
+effectively extracts invariant features of the liquid target
+mitigating the location dependence, achieving robust liquid
+identification performance.
+We implement mmTaster’s prototype with a COTS 60
+GHz mmWave radar, which is compact and can be connected to any Android smartphone for liquid sensing. We
+collect over 7,000,000 samples of 35 liquids with 5 different
+containers in 3 different environments to conduct extensive
+experiments, where mmTaster is demonstrated to have the
+ability to accurately and robustly identify alcohol concentration differences as low as 0.2% v/v in different solutions. The
+accuracy exceeds 90.8% even under random radar-target
+displacement of up to 20 cm and 360 degrees of rotation.
+In summary, our contributions are as follows:
+•
+
+•
+
+•
+
+We introduce a handheld mobile system, mmTaster,
+that can accurately and robustly distinguish liquids
+with extremely subtle content differences, such as
+a 0.2% v/v alcohol variation, under various radartarget displacements and rotations (Sec. 3).
+We propose a novel feature extraction model to exploit the unique reflection responses across multiple
+mmWave frequencies as fine-grained and discriminative features about liquid content (Sec. 4).
+A translation-invariant neural network is customized
+to calibrate the interference of location changes and
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+3
+
+Tx chirp
+Rx chirp
+IF signal
+
+Fast Time
+
+FFT
+
+Fast Time
+
+Range
+
+Fig. 2: Illustration of FMCW techniques. The radar transmits
+signals with linearly increasing frequency during one chirp.
+Mixing the transmitted (Tx) and received (Rx) signals could
+generate the intermediate frequency (IF) signal of constant
+frequency, which is related to the target range.
+•
+
+perform robust liquid identification (Sec. 5).
+We implement the prototype of mmTaster using a
+coin-size mmWave radar that can connect to any Android smartphone, and collect over 6,798,000 samples
+to conduct extensive experiments as well as several
+case studies to verify the prototype’s accuracy and
+robustness under various scenarios (Sec. 6).
+
+In the following of paper (Sec. 2), we first introduce the
+preliminaries of liquid sensing with mmWave.
+
+2
+
+P RELIMINARIES
+
+We first introduce the background information of mmWave
+radar and liquid sensing model based on the reflected
+mmWave signals. Then we conduct preliminary experiments to evaluate the feasibility of alcohol concentration
+sensing.
+2.1
+
+Basic of mmWave Radar
+
+mmWave radar usually employs the FMCW technique to
+sense the surrounding objects. As shown in Fig. 2, the
+radar transmits continuous mmWave signals over a fast time
+period, called a chirp, during which the frequency of the
+transmitting signal is modulated to increase linearly. The
+frequency of transmitting signal fT x is a function of time t,
+which could be denoted as:
+
+fT x (t) = fc + Kt
+
+(1)
+
+where fc and K indicate the start frequency and chirp slope.
+Then signals reflected by an object at a certain distance d
+have the frequency of:
+
+fRx (t) = fT x (t − 2d/c)
+
+(2)
+
+where c denotes the light speed. Thus, mixing the transmitted and received signals could generate the intermediate
+frequency (IF) signal of constant frequency fIF :
+
+2dK
+(3)
+c
+For a radar system with a constant chirp slope K , the
+frequency of IF signals fIF is only related to the radar-target
+distance d. Hence, by applying Fast Fourier Transform (FFT)
+to separate IF signals of different frequencies, FMCW radar
+could distinguish targets at different ranges (refer to RangeFFT [24] for details).
+fIF =
+
+Measured RSS (db)
+
+-32
+
+RSS
+
+Frequency
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+Theoretical Value
+Measured Value
+
+-34
+-36
+-38
+-40
+
+10
+
+20
+
+30
+
+40
+
+50
+
+60
+
+Alcohol Concentration (%)
+Fig. 3: Theoretical and measured RSS values of liquids with
+different alcohol concentrations.
+2.2
+
+Liquid Sensing with Reflected mmWave Signals
+
+According to Friis Transmission Formula [25], the reflected
+signal strength (RSS) of the liquid Sliquid could be formulated as :
+
+λ
+· Rliquid
+(4)
+4πd2
+where ST x denotes the RSS of the transmitting signal, GT x
+and GRx are the transmitting and receiving antenna’s gain,
+λ is the wavelength of mmWave signal, d and Rliquid are the
+radar-target distance and reflection coefficient of the liquid.
+While according to Fresnel Reflection Equations [26], [27],
+Rliquid is only related to the refractive index of the liquid
+nliquid and that of the input material ninput determined by
+the container:
+2
+nliquid − ninput
+(5)
+= 1 − nliquid
+Rliquid =
+nliquid + ninput
+ninput + 1
+Sliquid = ST x GT x GRx
+
+The refractive index could be formulated using the permittivity [27] :
+r q
+1
+( (ε0 )2 + (ε00 )2 + ε0 ).
+(6)
+n=
+2
+where ε0 and ε00 are the real and imaginary parts of the
+permittivity ε, respectively. Combining Eq. 4, Eq. 5, and
+Eq. 6, the RSS of liquid Sliquid is only related to the liquiddependent permittivity ε under the same experimental
+setup of the radar and container. Thus RSS could serve as
+a unique hint for the liquid category.
+2.3
+
+Feasibility of Alcohol Concentration Sensing
+
+To verify the effectiveness of the theoretical model and
+explore the feasibility of alcohol concentration sensing with
+mmWave, we conduct experiments with liquids of alcohol
+concentration ranging from 7% to 55% v/v at a step of
+6%. We use a commercial FMCW mmWave radar, Soli [28],
+to transmit mmWave signals with one transmitting antenna (Tx) towards the 400 ml target liquid contained in a
+glass cup at a distance of 35 cm. We record the RSS of signals
+received by one receiving antenna (Rx) and analyze the RSS
+value of the target zone (illustrated by the peak of the red
+line in Fig. 2). We repeat the measurement for each liquid 10
+times and calculate the average value. Experimental results
+are shown in Fig. 3 by red markers: the measured RSS
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+4
+
+mmWave
+Radar
+
+Frequency
+
+Extracting
+Identifying Liquids
+Multi-frequency
+at Various Locations
+Reflection Features
+
+mmWave
+Sensing
+
+Wine Smartphone
+
+RSS
+
+Frequency
+Division
+
+Translationinvariant
+Neural Network
+Counterfeit
+(51.8% alcohol)
+Authentic
+(52% alcohol)
+
+(a)
+
+Fig. 4: Workflow of mmTaster.
+value decreases when the alcohol concentration increases.
+Then we use our theoretical model introduced in Sec. 2.2
+to model the correlation between alcohol concentration and
+RSS values. The permittivity of water is higher than that
+of alcohol: i.e., the real and imaginary parts of water’s
+permittivity are 10 and 20 for 65 GHz signal at 25 ◦ C, while
+that of alcohol is only 2 [29]. We put the permittivity value of
+each liquid reported in the literature [29] into the model and
+fit the other constant parameters to obtain the theoretical
+value of RSS, which is illustrated by the black line in Fig. 3.
+We could observe that the RSS value calculated by the theoretical model meets the trend of measured values: liquid with
+higher alcohol concentration has a lower permittivity, which leads
+to lower RSS of mmWave. Therefore, we could distinguish
+liquids with different alcohol concentrations leveraging RSS
+variation.
+
+3
+
+(b)
+Fig. 5: The liquid content difference of 0.2% v/v alcohol
+is challenging to distinguish for previous methods. (a) The
+state-of-the-art mmWave sensing method, FG-LiquID [1],
+achieves poor accuracy of only 69.6% on average. (b) The
+RSS feature extracted by FG-LiquID from a single frequency
+group is insufficient for a minor difference of only 0.2% v/v.
+features across a wide range. These extracted features are then fed into the liquid prediction module
+for content inference. Through training with diverse
+data collected from various locations and container
+rotations, ConvNet learns to robustly extract liquiddependent features, enabling accurate identification
+performance for liquids at various locations.
+
+S YSTEM OVERVIEW
+
+The workflow of mmTaster, as depicted in Fig. 4, consists
+of three steps. mmTaster first uses the mmWave radar
+connected to a smartphone to transmit mmWave signals towards the target liquid and collect the reflected signals. Then
+signal processing is conducted to extract reflection features
+across multiple mmWave frequencies. Finally, the extracted
+features from multiple frequencies as well as multiple range
+bins are inputted into a translation-invariant neural network
+for liquid identification. Among the workflow of mmTaster,
+two key steps are as follows:
+•
+
+•
+
+Extracting reflection features across multiple frequencies. To obtain finer-grained features of the
+liquid content, mmTaster employs a novel model to
+simultaneously capture the reflection of multi-frequency
+signals during a single FMCW chirp. In particular,
+mmTaster first divides samples collected within one
+FMCW chirp, which have increasing frequencies,
+e.g., 57 GHz to 63 GHz, into multiple groups with
+various starting and ending frequencies. Then reflection features of each group are separately extracted
+and combined to obtain unique and discriminative
+features of the liquid content.
+Identifying liquids at various locations with the
+translation-invariant neural network. We customize
+a neural network, ConvNet, to process the features
+of multiple range bins and frequencies. ConvNet
+incorporates a translation-invariant feature extraction
+module that automatically extracts liquid-dependent
+
+In the subsequent two sections, we proceed to introduce
+the motivation and details of these two modules.
+
+4
+
+E XTRACTING LIQUID - DEPENDENT FEATURES
+ACROSS MULTIPLE MM WAVE FREQUENCIES
+In this section, we first try the existing state-of-the-art methods and observe their limitations in distinguishing 0.2% v/v
+alcohol concentration difference using features of the single
+frequency group. It motivates us to extract fine-grained
+liquid-dependent features using mmWave reflection across
+multiple frequency groups.
+4.1 Motivation: Limitations of Existing Methods Only
+Using mmWave of Single Frequency Group
+We first verify the existing state-of-the-art mmWave sensing
+method, FG-LiquID [1], in distinguishing extremely similar
+liquids with 0, 0.2, 0.4, 0.6, 0.8, and 1.0 % v/v alcohol
+content. Following FG-LiquID’s setup, we separately pull
+400 ml of target liquids into a glass cup and place the
+cup 40 cm away from the radar. We collect data of six
+kinds of liquid once a day for three days. During the data
+collection of each liquid category, we repeat the placement
+30 times with random displacement within 3 cm and collect
+100 samples at each place. Totally, 3000 samples for each
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+Rx chirp
+
+-30
+
+Measured RSS (db)
+
+Frequency
+
+Tx chirp
+
+5
+
+Different
+Starting
+Frequencies
+
+IF signal
+RSS
+
+Fast Time
+
+-34
+-36
+-38
+-40
+
+Reflection
+of Different
+Frequencies
+
+59
+
+Fig. 6: Illustration of the process to extract unique reflection
+features across multiple mmWave frequencies. Samples collected during one chirp are divided into multiple groups
+with different starting frequencies, to form informative reflection features of multi-frequency.
+liquid are collected. Then we follow the procedure of FGLiquID to apply range-FFT and extract RSS of the target
+range. Furthermore, we apply the neural network of FGliquID to identify these liquids with 5-fold cross-validation.
+We divide the dataset into five subsets. Each subset contains
+3600 samples, i.e., 600 samples of each liquid collected from
+6 repositions. We separately choose one of the subsets as
+the test set and the other as the training set. We calculate
+the average performance and plot the confusion matrix in
+Fig. 5 (a). Experimental results show that FG-LiquID fails to
+identify liquids of only 0.2% v/v alcohol difference: the average
+accuracy is only 69.6%.
+We further take a deep dive into the failure reason
+of FG-liquID [1]. Specifically, we analyze the main liquiddependent feature used by FG-liquID, i.e., the RSS feature
+extracted during one FMCW chirp. The measured RSS of
+one receiving antenna is shown in Fig. 5 (b), where the
+distinction among liquids with only 0.2% v/v alcohol difference is quite minor. It indicates that the existing feature
+extraction method could not meet the demand of identifying
+liquids with such minor differences, which motivates us to
+explore novel liquid-dependent features for finer-grained
+liquid identification.
+Unique Reflection across Different Frequencies
+
+Inspired by the fact that the same liquid has different permittivity for microwaves of different frequencies [29], [30],
+[31], we ponder whether the liquid may have unique reflection
+across different frequencies that provides effective hints for finergrained liquid content?
+The relation between permittivity ε and electromagnetic
+frequency f could be formulated using the Double Debye
+equation at the high frequency [30], [32]:
+
+ε = ε0 − jε00 = ε∞ +
+
+ε1 − ε∞
+εS − ε1
++
+1 + j2πf τ1
+1 + j2πf τ2
+
+59.25 59.5 59.75
+
+60
+
+60.25 60.5 60.75
+
+61
+
+Center Frequency (GHz)
+
+Range
+
+4.2
+
+0%
+0.2%
+0.4%
+0.6%
+0.8%
+1%
+
+-32
+
+(7)
+
+where ε∞ and εS are the permittivities at infinite and
+static (zero) electromagnetic frequency, ε1 is the permittivity
+at an intermediate frequency within the frequency range. τ1
+and τ2 are the relaxation time constants. From the above
+
+Fig. 7: The measured RSS of different mmWave frequency
+groups for liquids with different alcohol contents ranging
+from 0 to 1% v/v (illustrated by different colors).
+equation, we could obtain that both ε0 and ε00 are related to
+the frequency f :
+
+ε1 − ε∞
+εS − ε1
++
+1 + (2πf τ1 )2
+1 + (2πf τ2 )2
+εS − ε1
+ε1 − ε∞
+ε00 =
+· 2πf τ1 +
+· 2πf τ2
+1 + (2πf τ1 )2
+1 + (2πf τ2 )2
+ε0 = ε∞ +
+
+(8)
+(9)
+
+According to the equation, the permittivity of the same
+liquid changes when signals of different frequencies are
+used to sense the liquid. Measurement results of existing
+literature [29], [31] also confirm that both ε0 and ε00 decrease
+when the frequency increases from 50 GHz to 89 GHz. So
+intuitively, by combining Eq. 8 and Eq. 9 with Eq. 5 and Eq. 6
+described in Sec. 2.2, we could obtain multiple reflection
+features using mmWave signals of different frequencies.
+Then we further extract such features and verify whether
+they help to achieve finer-grained liquid identification.
+4.3
+
+Extraction of Multi-frequency Features
+
+mmWave radar usually has a large frequency bandwidth to
+enable high-resolution perception, e.g., from 57 GHz to 63
+GHz. Our insight is to leverage such privilege to separately
+extract reflection features of the target liquid using mmWave
+of multiple frequencies. So the main consideration is how to
+sense the liquid with mmWave of different frequencies.
+Naturally, we could separately set the start frequency of
+FMCW mmWave radar to different values and capture the
+target reflection of multiple frequencies one by one. But such
+a method not only greatly increases the data collection time,
+but also requires the mmWave radar and liquid to remain
+relatively still during the whole data collection process.
+Considering the rapid identification speed associated with
+convenient user experience and possible usage scenarios
+where the radar-target position continuously changes (e.g.,
+inevitable hand shaking while holding the device), the
+method is totally unacceptable.
+Inspired by the chirp group generation method for
+FMCW radars [33], [34] that enables simultaneous measurements, we divide the samples collected during one
+chirp into multiple groups to generate features of different
+frequencies. As illustrated by Fig. 6, samples transmitted
+(Tx) and received (Rx) during one chirp are of increasing
+frequency. When we divide them into different groups (illustrated by red, blue, and orange colors) with different starting
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+6
+
+Multi-range Feature
+Extraction
+Rotation
+
+(a)
+Target
+liquid
+
+128
+k
+Output
+scores
+
+Muti-frequencies
+(c)
+
+Fig. 8: Experiments to verify the interference of liquid displacement (relative to the radar) on the identification performance. (a) Illustration of radar-target rotation and displacements for the usage of handheld devices; (b) Experimental
+setup of data collection from 360 degrees and 27.5 to 45.0 cm
+distances; (c) Existing method, TagTag [6], achieves limited
+performance in removing location interference and achieves
+an average accuracy of only 51.9% in distinguishing liquids
+with 40%, 43%, and 45% v/v alcohol.
+frequencies and apply Range-FFT, we could obtain reflection
+features of different frequencies simultaneously by reusing
+samples collected in only one chirp.
+Specifically, we use a sliding window to achieve this.
+For 64 samples collected during one chirp of Soli, where
+the frequency increases from 57 GHz to 63 GHz, we set
+the length of the sliding window to 42 with a sliding step
+of 3 to generate 8 groups. We separately apply RangeFFT [24] on samples of each group and extract RSS of the
+target range to generate 8-channel features. A show case is
+presented in Fig. 7. Using multi-frequency features, six liquids
+with extremely similar alcohol content, i.e., 0%, 0.2%, 0.4%,
+0.6%, 0.8%, and 1.0%, show clear differences. Compared to
+the mixed RSS measurement results without using multifrequency features shown in Fig. 5 (b), the results indicate
+that multi-frequency features are quite promising in pushing the
+limits of mmWave sensing into finer-grained difference.
+We note that the number and frequency shift are two
+main parameters to consider when generating frequency
+groups. Dividing the frequency into more groups helps to
+generate more reflection features of different frequencies
+at the cost of increased computation. We conduct ablation
+studies in Sec. 6.4.1 to determine proper settings, where
+dividing the frequency into 8 channels achieves a good balance. As for the frequency shift among different frequency
+channels, larger shifts reduce the inter-channel overlap,
+which increases the inter-channel difference but leads to
+reduced range resolution (smaller bandwidth). We set the
+bandwidth of each frequency group to 3.94 GHz, which
+corresponds to a range resolution of 3.8 cm. Considering
+that the lower range resolution may lead to large locating
+errors for small containers, e.g., a cup with a diameter of 5
+cm, we do not further increase the frequency shift.
+
+5
+
+128
+
+L EARNING TO IDENTIFY LIQUIDS AT VARIOUS
+
+LOCATIONS
+
+In this section, we first test the effectiveness of the existing
+method towards location-independent liquid identification
+in mobile scenarios, and find the linear calibration method
+
+Conv1d
+(1x1)
+
+BN
+
+ReLU
+
+Conv1d
+(1x1)
+
+BN
+
+Conv1d
+(1x3)
+
+BN
+
+SE
+Module
+
+Dropout
+
+mmWave
+radar
+Smartphone
+(b)
+
+640
+
+Mutiple
+Range
+Bins
+
+ReLU
+
+Handheld
+Device
+
+Prediction
+
+Input Features
+
+Displacement
+
+Fig. 9: The structure of ConvNet. It uses one-dimensional
+convolution (Conv1d) layers to automatically extract features of liquid targets that are positioned at various range
+bins. Besides the BatchNorm (BN) and ReLU to perform
+the non-linear transformation, we also use Sequeeze-andExcitation (SE) module to focus on features of the most
+informative channels and Dropout layers to avoid overfitting. The extracted features are finally fed into several fully
+connected layers (marked numbers in the figure indicate the
+channel size) to output classification scores of k categories.
+of TagTag [6] fails to remove the distance dependence.
+Then we design a novel data-driven method with customdesigned convolutional neural networks to address the serious location interference on liquid identification performance.
+5.1
+
+Motivation: Interference of Location Changes
+
+An illustration of mmTaster’s usage scenario is shown in
+Fig. 8 (a), where the handheld device is used to sense the
+liquid target at different distances and angles. It introduces
+extra interference on the reflected signals, which is confused
+with liquid-content-dependent reflections, making it more
+challenging to perform liquid identification.
+To assess the interference of location changes, we separately collect data of three liquids with 40%, 43%, and
+45% v/v alcohol content from different distances and angles
+using a 360 Degree Photo Booth Machine as shown in
+Fig. 8 (b). Specifically, the mmWave radar connected to a
+smartphone is placed on the machine’s pole, which rotates
+around the liquid container to simulate various sensing
+angles of the handheld device. The distance between the
+container and the rotation center of the table is adjusted
+from 0 cm to 5 cm at the step of 0.5 cm, which generates
+samples of radar-target distance ranging from 27.5 cm to
+45.0 cm during the device’s rotation. At each position, we
+collect 7,000 samples as the training set by rotating the
+device for about 540 degrees. Then we repeat the collection
+process at another 11 different initial positions (between
+every two initial positions in the training set) to collect extra
+as the test set. In summary, for each of the three liquids, we
+collect 77, 000 samples as the training set, and another 77, 000
+samples at different positions as the test set.
+Then we try the linear calibration method proposed by
+TagTag [6] to remove location interference. We extract the
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+7
+
+Shared Convolutional Kernels
+Sliding
+
+Mutiple
+Range
+Bins
+
+Mutiple Range Bins
+
+Convolved Features
+
+Squeezed
+
+Muti-channels
+
+Downsampled
+Features
+(a)
+
+(b)
+
+Fig. 10: The process of translation-invariant feature extraction via convolution. In (a) and (b), invariant liquid features
+(deeper color) are extracted for the same liquid placed
+at two different range bins after the shared convolutional
+kernels sliding across multiple range bins and performing
+downsampling, e.g., max-pooling.
+distance-independent feature using RSS and Phase measured at two locations that have a distance variation of less
+than 2.5 mm (half the wavelength of 60 GHz mmWave).
+Specifically, we extract the feature from one receiving antenna using every two samples with the interval of 6 samples during the radar-target relative rotation (corresponding
+to 2.4 mm displacement). Trained with data of the training
+set, it achieves the prediction results on the test set as
+shown in Fig. 8 (c). The average accuracy of identifying 40%,
+43%, and 45% v/v alcohol content is only 51.9%. Compared
+with the claimed accuracy of over 96% using RFID, the
+failure in our scenarios indicates a more serious effect of
+location changes on mmWave sensing. We attribute this to
+the shorter wavelength of mmWave, which makes it more
+sensitive to target displacement.
+The state-of-the-art mmWave sensing method, FGLiquID [1] uses the neural network named RC-Net to learn
+with plenty of data collected at various locations to remove
+the interference of slight location displacement, i.e., within 3
+cm. However, for a larger displacement, i.e., 20 cm, the average
+identification accuracy severely drops from 69.6% to 18.7%,
+which is detailed in Sec. 6.3.2. The main reason behind the
+accuracy drops is that RC-Net uses fully connected layers to
+extract features of different range bins using distinct neuron
+connections, which struggles to maintain good performance
+when the displacement range increases because plenty of
+new neuron connections are needed. Thus, different from
+RC-Net, we deliver the translation-invariant neural network,
+ConvNet, to handle the target’s random displacement of a
+dozen centimeters.
+5.2
+
+Features
+
+Features
+
+Sliding
+
+Channel-wise
+Weights
+
+Muti-channels
+
+Fig. 11: The illustration of the Sequeeze-and-Excitation (SE)
+module. It first squeezes the input features with max pooling on multiple range bins to select the most informative features among multiple channels, and then generates channelwise attention weights using two fully connected layers and
+the Sigmoid activation. The channel-wise weights are finally
+multiplied with the input features to excite features of the
+most informative channels.
+cessful in image processing [35]. We give an illustration in
+Fig. 10 to introduce the translation-invariant characteristic of
+convolution in capturing the reflection features of the same
+liquid placed in different range bins. In Fig. 10 (a) and (b),
+the shared convolutional kernels slide across multiple range
+bins to obtain and enhance the response of the liquid reflection. After downsampling such as max-pooling, the finally
+extracted liquid reflection features are invariant, although
+the liquid is placed in different range bins. This indicates
+the advantages of convolution in extracting liquid features when
+the target is placed with a random displacement of a dozen centimeters. Thus we design ConvNet using one-dimensional
+convolutional layers instead of the fully connected layers
+used in RC-Net.
+5.3
+
+Input Features
+
+Recall that we have divided samples into multiple frequency
+groups to obtain informative reflection features. We further
+process each of these samples in the following steps. (i) We
+first conduct range-FFT [24] to obtain signals from different
+ranges. Different from FG-LiquID [1] that extracts features
+only from the range bins of the liquid target, ConvNet takes
+features from multiple range bins as input to enlarge the
+receptive field, e.g., range bins from 25 cm to 60 cm, so
+as to support various radar-target distances in the practical
+usage. (ii) Inspired by FG-LiquID [1] and TagTag [6] that
+leverage the phase information to calibrate the interference
+of location displacement, we extract both RSS and phase features from multiple receiving antennas as the input to provide
+informative reflection and location information of the liquid
+target. More details of input features settings and signal
+processing are introduced in Sec. 6.1.
+
+Overview of ConvNet
+
+The overview of ConvNet is illustrated in Fig. 9, which
+consists of two modules: the multi-range feature extraction
+module and the liquid content prediction module. The feature extraction module mainly uses convolution to perform translation-invariant feature extraction across multiple
+range bins. The liquid content prediction module then takes
+the extracted features and conducts alcohol content prediction using three fully connected layers.
+ConvNet achieves the translation-invariance using the
+convolution-based feature extraction, which has proven suc-
+
+5.4
+
+Network Structure
+
+As shown in Fig. 9, the feature extraction module of ConvNet
+is made up of six blocks. The second one downsamples
+features the multiple range bins by setting the stride of
+the convolutional layer to 2. Each block has two branches:
+one residual branch connected to the main branch to help
+the network converge more easily during training [36].
+The main branch first applies a 1-dimensional convolution
+(Conv1d) layer with a kernel size of 1×1 to extract local features of the same range bin, and then uses the other Conv1d
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+8
+
+TABLE 2: Input and output feature size (channel size ×
+range bin size) of blocks in the feature extraction module.
+Block No.
+1
+2
+3
+4
+5
+6
+
+Input Shape
+64×10
+128×10
+128×5
+128×5
+128×5
+128×5
+
+Output Shape
+128×10
+128×5
+128×5
+128×5
+128×5
+128×5
+
+layer with a kernel size of 1×3 to strengthen the awareness
+of hidden relationship among features of adjacent range
+bins. The residual branch contains a Conv1d layer with a
+kernel size of 1×1 to convert the input feature map into
+the same size as the main branch’s output. It serves as a
+shortcut connection to reduce gradient disappearance when
+training the model. Each convolutional layer in ConvNet is
+incorporated with batch normalization [37] and ReLU [38]
+activation layer to strengthen the feature extraction ability
+with non-linear transformation.
+Meanwhile, each block of the feature extraction module
+contains a Sequeeze-and-Excitation (SE) module [39], which
+helps the network to focus on features of the most informative channels from multiple channels. We illustrate the
+mechanism of the SE module in Fig. 11. It first selects the
+most representative features for each channel using MaxPooling on multiple range bins, and then applies the nonlinear transformation to generate channel-wise attention
+weights. Specifically, it’s realized by two fully connected
+layers followed by activation, i.e., ReLU for the first one, and
+Sigmoid for the latter. The channel-wise weights represent
+the significance of each channel feature, and are further
+scaled to the size of input features to perform excitation by
+multiplying operation. What’s more, at the end of each block
+in the feature extraction module, we added dropout [40] to
+prevent overfitting.
+The extracted features are finally fed into the liquid
+content prediction module. It first flattens the 2-dimensional
+features (multiple range bins and channels) into 1 dimension, and applies three stacked fully connected layers to
+output the possibility scores of each content. The first and
+second layers are followed by the activation of SELU [41] to
+make the network learning to predict liquid content more
+robustly. Network and training details are introduced in
+Sec. 6.1.
+
+6
+
+E VALUATION
+
+In this section, we conduct experiments to evaluate mmTaster’s performance. We first describe the implementation
+details of hardware and software. Then the experimental
+setup of the liquid category and data collection process
+is introduced in detail. Finally, we report the evaluation
+results of mmTaster and the impact of our design on the
+identification performance.
+6.1
+
+Implementation
+
+Hardware. As shown in Fig. 12, the prototype of mmTaster
+uses a COTS FMCW mmWave radar, Soli [28], which is
+connected to an Android smartphone via USB to transmit
+
+Liquid
+Target
+mmWave
+radar
+Displacement
+Rotation
+Smartphone
+
+Fig. 12: The illustration of the experimental setup. The
+device rotates around the liquid target placed at various
+distances to collect data at different angles and distances.
+and receive mmWave signals at the frequency of 57 GHz to
+63 GHz. It is only coin-size and has a power consumption of
+only 300 mW [42], thus could be deployed on a smartphone
+or smartwatch to perform liquid identification in mobile
+scenarios. We adopt an OPPO R17 phone with an Android
+10 system to record the mmWave signal data obtained
+through mmWave radar. Then the recorded data is sent
+to a cloud server that has a Tesla V100 GPU, where the
+deep learning model is deployed and completes the liquid
+identification in realtime. We note that the trained model
+could also be deployed on many mobile devices, e.g., a
+laptop or smartphone, for various applications in daily life.
+Radar configuration. We use one transmitting antenna
+and four receiving antennas to sense the liquid. Each frame
+transmitted by the radar contains one chirp, during which
+the mmWave frequency increases from 57 GHz to 63 GHz.
+We set the ADC sample rate to 2 MHz and the chirp duration time to 32 µs. During each chirp, the radar collected
+64 data samples. In our experiments, the data collection of
+one frame is completed in 5 ms. We implement the radar
+configuration and data collection using Java on the Android
+smartphone, which records the IF samples in the format of
+JSON and sends the data to the cloud server for further
+signal processing and deep learning model inference.
+Details of signal processing. We implement the signal
+processing using Python on the cloud server. The recorded
+IF samples (64 samples for one chirp) are first divided into
+8 channels using a sliding window with a length of 42 at a
+sliding step of 3. Then we separately perform range-FFT [24]
+on samples of each channel without padding yielding a
+range solution of 3.81 cm. We further extract RSS and phase
+features from each range bin candidate, i.e., 10 range bins
+corresponding to the radar-target distances from 26.7 cm to
+61.0 cm. So the input features of neural networks have the
+shape of 10 × 64 (RSS and phase of 8 frequency channels
+from 4 receiving antennas).
+Details of model and training. ConvNet is implemented
+using Pytorch. The feature extraction module contains six
+blocks, whose input and output sizes are shown in Table 2.
+The 1×3 convolutional layers in each block all have the
+same number of input and output channels, i.e., 128. Their
+strides are set to 1. The first fully connected layer in the
+SE module of each block outputs features with a reduced
+number of channels at a rate of 16. And the second one
+increases the channel number to the same as the input. The
+probability of the dropout in each block is set to 0.2. As
+for the prediction module, the output shape of three fully
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+(a)
+
+9
+
+(b)
+
+Fig. 13: Overall performance of mmTaster in identifying the liquid content difference of only 0.2% v/v alcohol.
+
+Accuracy (%)
+
+100
+
+0%
+
+80
+
+0.4 %
+
+60
+
+0.8 %
+
+45.0 %
+44.8%
+44.6 %
+
+0.2 %
+0.6 %
+
+40
+
+44.0 %
+
+44.2%
+
+1.0 %
+44.4 %
+
+20
+0
+
+27.5 30.0 32.5 35.0 37.5 40.0 42.5 45.0
+Distance (cm)
+Fig. 14: Robust performance at each radar-target distance
+for identifying six liquids with 44.0%, 44.2%, 44.4%, 44.6%,
+44.8%, and 45.0% v/v alcohol content.
+TABLE 3: Dataset for fine-grained liquid identification.
+Category
+
+12 liquids (0.2 % v/v alcohol difference)
+
+Training Set
+
+77, 000 samples for each category
+
+Test Set
+
+77, 000 samples for each category
+
+Radar-Target Distances
+
+27.5 cm to 45.0 cm
+
+Radar-Target Angles
+
+0 degree to 360 degree
+
+connected layers is 128, 128, and k (k denotes the category
+number), respectively.
+We employ the softmax cross-entropy loss as the training
+loss. Given the output vector of k liquid categories x ∈ Rk
+and the label of ground truth y ∈ {1, ..., k}, the loss function
+could be formulated as:
+exp(xy )
+(10)
+L(x) = −logpy (x) = −log Pk
+c=1 exp(xc )
+We train ConvNet using the Adam optimizer [43] with a
+weight decay rate of 10−5 . The batch size is set as 480. The
+initial learning rate is 0.005, which is reduced at the factor
+of 10 when the loss stopped decreasing for two epochs. The
+training stops when the learning rate drops three times or
+reaches the maximum training epoch number of 180.
+6.2
+
+Experimental Setup
+
+6.2.1 Liquid Category
+To evaluate mmTaster’s ability of fine-grained sensing, we
+first blend water and liquor in different proportions to
+generate solutions with an alcohol content difference of 0.2%
+
+Fig. 15: Visualization of features extracted by ConvNet for
+12 liquids with different alcohol content. The areas that are
+dotted out represent overlapping parts of different liquids.
+v/v. The setup of alcohol content considers the following
+two scenarios. (i) Detect whether the liquid contains alcohol
+to protect users with alcohol allergies. We generate six alcohol
+solutions containing traces of alcohol. Their alcohol contents
+are 0%, 0.2%, 0.4%, 0.6%, 0.8%, and 1.0%, respectively. (ii)
+Detect the counterfeits that may have extremely similar alcohol
+content. Considering the highly deceptive counterfeit liquors
+that closely resemble authentic ones with only 0.2% v/v
+alcohol difference, we generate six alcohol solutions, which
+have the alcohol content of 44.0%, 44.2%, 44.4%, 44.6%,
+44.8%, and 45.0%, respectively.
+6.2.2 Data Collection
+To test mmTaster’s performance as a handheld device in
+mobile scenarios, we separately pull 400 ml target liquid
+into a ceramic container and leverage a 360 Degree Photo
+Booth Machine as shown in Fig. 12 to collect data from
+various radar-target distances and angles. Specifically, we
+put our device on the pole, which could rotate around the
+liquid container placed on the table. We separately adjust
+the initial location of the liquid target 11 times, i.e., 0 cm to 5
+cm from the center of the table at the step of 0.5 cm. At each
+position, we rotate the device for about 540 degrees, while
+collecting data at the speed of 200 frames per second. 7000
+samples could be collected each time. Totally, 77,000 samples
+for each liquid category are collected as the training set,
+which has a radar-target distance from 27.5 cm to 45.0 cm,
+and rotation angles from 0 to 360 degrees. Then we collect
+extra data for the test set at another 11 random initial locations within the range of the training set. We note that each
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+10
+
+(a) Average accuracy of identifying six liquids (b) Average accuracy of binary classification of (c) Accuracy of identifying six liquids
+with alcohol difference of 0.2% v/v on each of 0% and the other alcohol content when radar- with 0.2% v/v alcohol difference without
+our datasets (0% to 1%, and 44% to 45%)
+target angle and distance changes
+radar-target displacement
+
+Fig. 16: Comparison with state-of-the-art methods, FG-LiquID [1] and TagTag [6], on our dataset in (a) fine-grained
+identification with radar-target displacement; (b) coarse-grained identification (distinguish 0% from 1%, 5%, 10%, and 20%
+v/v, respectively) with radar-target displacement; (c) fine-grained identification without radar-target displacement.
+initial location in the test set is different from the training set,
+making the liquid appear at completely unseen locations for
+the model trained using the training set. Then we repeat the
+device rotation as that in the training set at each position.
+Totally, the test set also contains 77,000 samples for each
+liquid category from different unseen locations.
+In summary, as shown in Table 3, we build a large dataset
+with 1,848,000 samples of 12 liquids with an alcohol content
+difference of only 0.2% v/v to test mmTaster’s fine-grained
+liquid identification ability in various radar-target distances
+and angles. The above experiments are conducted using the
+ceramic container in an empty hall at the temperature of
+25 ◦ C. We also collect extra data with containers of different
+sizes and materials, in different environments, at different
+temperatures described in Sec. 6.3 to test the robustness of
+mmTaster. In Sec. 6.5, we also collect extra data to conduct
+two case studies. We separately blend mineral water, green
+tea, and fanta with liquors and use mmTaster to identify
+the minor alcohol content of 0%, 0.2%, and 0.4% in three
+beverages. The data of nine commercial liquors of different
+brands with the similar alcohol content are also collected to
+test mmTaster’s ability to detect possible counterfeits.
+6.3
+
+System-level Evaluation
+
+6.3.1 Overall Performance
+We conduct two individual experiments using the training
+set as presented in Table 3 to evaluate the performance of
+mmTaster in identifying the 0.2% v/v difference in alcohol
+content. The first experiment simulates scenarios detecting
+minor alcohol content with 0%, 0.2%, 0.4%, 0.6%, 0.8%, and
+1.0% v/v. The second one aims to simulate the detection
+of deceptive counterfeit liquors, i.e., other lower-grade commercial alternatives, with 44.0%, 44.2%, 44.4%, 44.6%, 44.8%,
+and 45.0% v/v alcohol. For each task, we train one model
+and test the performance on the corresponding test set.
+Results reveal the following observations:
+(i) Accurate identification of minor alcohol content. As shown
+in Fig. 13, mmTaster enables an average accuracy of 94.7%
+in distinguishing 0%, 0.2%, 0.4%, 0.6%, 0.8%, and 1.0%
+v/v alcohol content. This indicates mmTaster’s potential to
+protect individuals with alcohol allergies from inadvertently
+consuming alcoholic drinks.
+(ii) Strong ability to identify counterfeit liquors that closely
+resemble authentic ones in terms of alcohol content. As shown in
+
+Fig. 13, the average accuracy in identifying alcohol content
+of 44.0%, 44.2%, 44.4%, 44.6%, 44.8%, and 45.0% v/v is
+90.8%. This indicates the strong potential of mmTaster to
+be applied in detecting counterfeit liquors.
+(iii) Robustness at various locations. In Fig. 14, we calculate
+and plot the average accuracy of mmTaster at different
+radar-target distances when identifying six liquids with
+44.0% to 45.0% v/v alcohol content. At each distance, despite
+variations in radar-target rotation angles, mmTaster consistently
+achieves accurate and fine-grained (0.2% v/v alcohol difference)
+liquid identification. This suggests that mmTaster performs
+well as a handheld device in sensing targets placed at
+various distances with random rotations, making it suitable
+for deployment in various mobile scenarios in daily life.
+(iv) Performance bias on two datasets. Notably, mmTaster
+achieves higher accuracy on the dataset with alcohol content
+ranging from 0% to 1% than on the dataset with higher
+alcohol concentration, i.e., 44% to 45% v/v. In Fig. 15, we
+present the feature visualization of 12 liquids to further explore the reason behind this discrepancy. Specifically, the tDistributed Stochastic Neighbor Embedding algorithm [44]
+is applied to embed the 256-dimensional features extracted
+by ConvNet into 2-dimensional features. The visualization
+reveals that samples of 44% to 45% v/v exhibit more confusion compared to samples with alcohol concentrations of
+0% to 1% v/v, i.e., there is partial overlap among samples
+of 44.6%, 44.8%, and 45.0% v/v, as well as samples of
+44.4% and 44.2% v/v. Interestingly, a similar phenomenon is
+observed with human subjects. We ask ten subjects to smell
+and taste each kind of liquid and then classify the liquid
+category. All subjects could correctly distinguish liquids with
+0% and 0.2% v/v alcohol content, 60% of them could identify
+liquids with 0.2% and 0.4% v/v alcohol, while only 10% of them
+could accurately distinguish 44.4% and 44.6% v/v alcohol. This
+suggests that the 0.2% v/v alcohol difference becomes more
+challenging to distinguish as the overall alcohol content
+increases.
+6.3.2 Comparison with State-of-the-art Methods
+We compare mmTaster with two state-of-the-art liquid identification methods, i.e., TagTag [6] and FG-LiquID [1], which
+claim to tolerate liquid target displacement. TagTag [6] proposes a linear calibration method to address the interference
+caused by changes in sensor-target distance, claiming the
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+11
+
+8.2 cm
+6.5 cm
+
+11.5 cm
+
+5.5 cm
+
+44.6%
+
+44.8%
+
+90
+80
+70
+60
+50
+
+Fig. 17: Different containers.
+
+44.4%
+
+44.4%
+
+100
+Accuracy(%)
+
+7.5 cm
+
+Accuracy(%)
+
+100
+
+44.6%
+
+44.8%
+
+90
+80
+70
+60
+
+Ceramic
+
+Glass
+
+Plastic
+
+50
+
+5.5 cm
+
+8.2 cm
+
+11.7 cm
+
+Fig. 18: Impact of container material. Fig. 19: Impact of container diameter.
+
+ability to discriminate a 2% alcohol content difference. FGLiquID [1] is the state-of-the-art fine-grained liquid identification method leveraging mmWave sensing, capable of
+identifying a 1% v/v alcohol content difference under slight
+positional changes within 3 cm.
+We implement these methods and test the performance
+on our dataset. Note that TagTag [6] is originally designed
+for RFID-based sensing, so we implement its distanceindependent feature extraction method using RSS and phase
+measurements taken at locations with a distance variation
+of less than 2.5 mm (half the wavelength of 60 GHz).
+We calculate the feature using each of the four receiving
+antennas and concatenate them into a 4-dimensional feature
+for each sample. Finally, we apply the k-nearest neighbor
+algorithm (achieving the best performance when setting k
+to 18 in our experiments) to predict the liquid category. As
+for FG-LiquID [1], we follow their statement to extract the
+location and reflection features of the liquid target and run
+their public code to construct their deep learning model for
+training and testing on our dataset.
+Fine-grained identification with radar-target displacement. Results shown in Fig. 16 (a) reveal that both FGLiquID [1] and TagTag [6] fail to achieve fine-grained liquid
+identification when the radar-target distance and angle vary
+a lot. TagTag [6] achieves an average accuracy of 22.6% and
+32.0% on each of our datasets, while the average accuracy
+of FG-LiquID [1] is 18.7% and 21.9%. On the contrary, mmTaster achieves accurate identification with an accuracy of
+over 90.8%. Then we take a deep dive into the limitations of
+the existing methods. We separately test their performance
+in the following two tasks to figure out their fine-grained
+identification ability and the impact of radar-target relative
+displacement on identification, respectively.
+Coarse-grained identification with radar-target displacement. We test their coarse-grained identification of 0%
+and one of other alcohol content, i.e., 1%, 5%, 10%, and
+20% v/v, when the radar-target distance and angle change.
+Following the above data collection process in Sec. 6.2.2, for
+each liquid category, we separately collect 77,000 samples
+as the training set and 77,000 samples as the test set. Then
+we perform binary classification to distinguish 0% and the
+other alcohol content. Results in Fig. 16 (b) show that FGLiquID [1] and TagTag [6] could only distinguish liquids with a
+remarkable content difference, i.e., 10% and 20% v/v, at an average accuracy over 70% when radar-target distance and angle
+changes. For similar liquids, i.e., alcohol content difference
+of 1% and 5%, the accuracy is less than 60%. It indicates that
+the changes in radar-target distance and angle severely hinder
+the fine-grained identification ability of existing methods. On
+
+the contrary, mmTaster keeps effective and robust against
+radar-target displacement with an accuracy of over 96.1%
+leveraging our custom-designed neural networks.
+Fine-grained identification without radar-target displacement. We verify their fine-grained identification ability
+to distinguish the 0.2% alcohol content difference without
+radar-target displacement. Following the procedure of FGLiquID [1], we collect 3000 samples for each of the six liquids
+at the same location, i.e., we repeat the container placement
+30 times and collect 100 samples after each placement.
+Then we perform 5-fold cross-validation that we divide the
+dataset into five subsets. Each subset contains 3600 samples,
+i.e., 600 samples of each liquid collected from 6 repositions.
+We separately choose one of the subsets as the test set and
+the other as the training set. For each method, the average
+accuracy of five experiments is calculated and shown in
+Fig. 16 (c). Interestingly, FG-LiquID [1] achieves an average
+accuracy of 69.6%, outperforming TagTag [6]’s 49.7% accuracy,
+although TagTag achieves a higher accuracy in identifying 0.2% v/v difference with radar-target displacement as
+shown in Fig. 16 (a). It indicates that TagTag’s linear calibration method slightly relieved the location displacement
+interference on our dataset and thus achieves better results,
+while FG-LiquID has a stronger ability to identify similar
+liquids without large radar-target displacement. Different
+from them, mmTaster outperforms their performance with
+an average accuracy of 95% leveraging the unique reflection
+characteristic of liquids across mmWave frequency domain
+to enhance the fine-grained identification ability.
+6.3.3
+
+Impact of Container
+
+To verify the generalization of mmTaster, we employ different containers as shown in Fig.17 to test the fine-grained
+identification performance in distinguishing alcohol content
+of 44.4%, 44.6%, and 44.8% v/v. Besides containers of different
+materials, i.e., glasses, plastic, and ceramic, we also test
+mmTaster’s performance in plastic containers of different
+diameter scales, i.e., 5.5 cm, 7.1 cm, and 8.2 cm. Following the
+above data collection process in Sec. 6.2.2, for each liquid
+category in each container, we separately collect 77,000
+samples as the training set and 77,000 samples as the test
+set. Note that for each container, we separately train a model
+and test its performance with the same container.
+Impact of Container Material. Results are shown in
+Fig. 18 that mmTaster distinguishes liquids with an alcohol
+content of 44.4%, 44.6%, and 44.8% v/v in containers of
+ceramic, glasses, and plastic at an average accuracy of 93.1%,
+96.0%, and 95.5%, respectively. It implies that mmTaster
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+12
+
+Liquid
+Target
+
+mmWave
+radar
+30-40cm
+Classroom
+
+Smartphone
+(a)
+
+30-40cm
+Meeting Room (b)
+
+(c)
+
+Fig. 20: Setup and performance of mmTaster in two new environments. The well-trained model using data collected in
+Fig.12 is fine-tuned using a small amount of extra data in new environments, where data of only 5 different locations is
+required for accurate performance at various radar-target distances and rotation angles.
+supports fine-grained liquid identification performance in
+containers of various commonly used materials in daily life.
+Impact of Container Size. To investigate the impact
+of container size, we control the liquid height to be the
+same as 18 cm and collect data samples. As shown in
+Fig. 19, mmTaster achieves an average accuracy of 99.7%,
+95.5%, and 94.1% in plastic containers of 5.5 cm, 8.2 cm,
+and 11.7 cm diameters. It verifies that mmTaster keeps
+effective in containers of various commonly seen scales.
+Interestingly, mmTaster achieves the best performance with a
+container of smaller diameter, i.e., 5.5 cm. We suspect it is
+due to the relatively small reflection area on the container
+surface, which results in a more concentrated distribution
+of reflected signals and reduces the effects of diffusion and
+scattering. So we suggest using containers of small diameter,
+e.g., 5.5 cm, as much as possible in practical usages.
+6.3.4
+
+Performance in New Environments
+
+Settings. We test the generality of mmTaster in two new
+environments as shown in Fig. 20 (a) and (b), i.e. classroom
+and meeting room, using the above model well-trained with
+the data of three liquids with 44.4%, 44.6%, and 44.8% v/v
+alcohol collected at the hall. In each new environment, we
+first collect a small amount of data as the calibration dataset
+to fine-tune the existing model. These data are collected
+at N locations within 30 cm to 40 cm at equal distance
+intervals without container rotation. As for the test dataset
+in each new environment, we collect data at 21 different
+radar-target distances ranging from 30 cm to 40 cm at the
+step of 5 mm with 4 times rotation at the angle step of
+90 degrees at each distance. Note that, the existing model
+trained with data of 360 degrees is supposed to have learned
+the ability to remove the impact of container rotation and
+we fine-tune the already trained model using the calibration
+dataset so that the model could be adaptive to the new
+environments. Specifically, we loaded the parameters of the
+already trained model and re-train these parameters on the
+calibration dataset with the initial learning rate of 0.001 for
+about 160 epochs. In this way, the model could be adaptive
+to the new environments.
+Results. We separately set the number of locations N
+in the calibration dataset to 1, 3, 5, and 7, and test the
+calibrated model’s performance in the new environments,
+which is shown in Fig. 20 (c). The experimental results
+reveal that the performance in new environments improves
+with more data to perform calibration, i.e., the identification
+accuracy increases from 45% to over 70% when the location
+
+number increases from 1 to 3. More importantly, when
+the amount of locations increases to 5 or more, mmTaster
+achieves accurate performance with an accuracy of over
+83.7%. It indicates that mmTaster could easily be generalized to
+new environments with only a small amount of extra calibration
+data. Interestingly, we observe the performance bias in two
+environments, i.e., the performance in the meeting room is
+better than that in the classroom. We attribute this to the
+influence of different materials of the desktop where the
+liquid container is placed. The desk in the meeting room and
+the rotation table in Fig.12 both have a wooden top, while
+the desk in the classroom has a plastic surface. Desktops
+with similar material in the training and test environment
+are supposed to have similar background reflections. So we
+suggest using mmTaster to perform liquid identification on
+desks with the wooden top as much as possible in practical
+usage. Note that the reflection of the other surrounding
+objects in new environments, i.e., walls, chairs, and curtains
+is naturally rejected due to the advantages of FMCW radar
+in differentiating reflectors of different ranges. So mmTaster
+is quite promising to be deployed in various daily scenarios.
+6.3.5
+
+Impact of Temperature
+
+Settings. We further conduct extra experiments to analyze
+the impact of environmental temperature variation. Specifically, we collect training samples of three kinds of liquids,
+i.e., with alcohol content of 0%, 0.2%, and 0.4%, in a small
+meeting room at the initial temperature of 27 ◦ C. Then
+we separately adjust the environment temperature to 24
+◦
+C and 33 ◦ C using the air condition and electric heater,
+and collect samples at each temperature as the test dataset.
+The data collection settings are as same as that described in
+Sec. 6.2.2, i.e., we collect 77,000 samples of different angles
+and distances for each liquid category at each temperature.
+Results. We train the model using data collected at 27 ◦ C,
+and find the model totally fails at 24 ◦ C and 33 ◦ C, i.e., the
+average identification accuracy is 32.5% and 32.2%, respectively. The main reason is permittivity variation caused by
+temperature changes, which leads to interference on the RSS
+measurements for each liquid. To solve this interference, we
+then conduct experiments and find a retraining at different
+temperatures with only a small amount of data could be
+very helpful. When collecting extra data at each temperature
+as the calibration dataset, i.e., we place the liquid target
+at a random distance, and collect 7000 samples for each
+category from different angles using the rotation machine.
+The model trained at 27 ◦ C is separately fine tuned on
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+13
+
+100
+
+Accuracy(%)
+
+Accuracy(%)
+
+90
+80
+70
+60
+50
+40
+
+1
+
+2
+4
+8
+12
+Number of Frequency Channels
+Fig. 21: Performance when dividing the mmWave signal
+into different numbers of frequency channels. We test each
+method on the dataset with 44.0% to 45.0% v/v alcohol. The
+number of “1” denotes we do not use features of multiple
+frequencies, in which case the accuracy drops to 69.5%.
+
+the calibration dataset at 24 ◦ C and 33 ◦ C. Specifically, the
+model is separately re-trained for 30 epochs with the initial
+learning rate of 0.001 at each temperature. Then we test the
+fine-tuned model’s performance on the test dataset of 231,
+000 samples at each temperature. Results show the accuracy
+raises to 85.5% and 72.4% at 24 ◦ C and 33 ◦ C, respectively.
+The experimental results indicate that mmTaster suffers
+from the interference of temperature variance, so we suggest
+keeping the temperature consistent in the practical usage of
+mmTaster or collecting extra data to fine tune the model
+when works at another temperature. Currently, the identification at unknown temperatures remains an open problem,
+and we leave it for future work.
+Micro-benchmark Experiments
+
+In this subsection, we separately evaluate the benefits of our
+two novel designs, i.e., the usage of features across multiple
+frequencies and the novel design of our neural networks.
+6.4.1 Impact of Multi-frequency Features
+Settings. To verify the advantages of multi-frequency reflection features for fine-grained identification, we separately
+divide mmWave signals into different numbers of frequency
+channels to extract features as the input of our neural
+networks. Specifically, we first extract features without dividing mmWave signals. Then we separately divide signals
+into 2, 4, 8, and 12 frequency channels, and each channel
+has a bandwidth of 3.93 GHz. We achieve this using a
+sliding window of length 42 that slides over the 64 samples
+generated during one chirp, with the overlap of 20, 35, 39,
+and 40 samples, respectively.
+Results. The average accuracy on identifying 44.0%,
+44.2%, 44.4%, 44.6%, 44.8%, and 45.0% v/v alcohol content
+is shown in Fig. 21. Without features across multiple frequencies,
+the average accuracy is only 69.5%. When increasing the number of frequency channels from 2 to 8, the accuracy increases
+from 81.2% to 90.8% due to the usage of reflection features of
+more frequencies. When the number further increases from
+8 to 12, the model achieves similar accuracy, i.e., 90.4% and
+90.8%. We attribute this to the rather high ratio of overlap.
+Each frequency channel has 42 samples, 39 of which are
+overlapped to generate 8 frequency channels and 40 of
+which are overlapped to generate 12 frequency groups. In
+
+RC-Net
+
+ResNet
+
+Ours
+
+Single Frequency Multiple Frequencies
+Fig. 22: Comparison of our ConvNet with RC-Net [1] and
+ResNet [45] in identifying six liquids with alcohol content
+ranging from 44.0% to 45.0% v/v. ResNet and ConvNet
+outperform RC-Net due to the advantages of convolutional
+layers on liquid feature extraction from different ranges.
+
+such case, the difference of features across different channels
+are rather smaller when further increases the overlap to
+generate features with more frequency channels. Note that
+the sample number of each frequency channel is associated
+with the bandwidth, which affects the range resolution of
+the FMCW radar. So we do not further reduce the sample
+number of each frequency channel, avoiding the possible
+perceptual errors caused by reduced range resolution. In
+summary, we recommend dividing the 57 GHz to 63 GHz
+mmWave signals into 8 frequency channels, each of which
+has a bandwidth of about 4 GHz.
+6.4.2
+
+6.4
+
+100
+90
+80
+70
+60
+50
+40
+30
+20
+10
+
+Impact of Neural Networks Design
+
+Settings. To evaluate the impact of our novel neural network, ConvNet, we compare it with the two state-of-theart neural networks: RC-Net used in FG-Liquid [1], as well
+as ResNet [45]. RC-Net takes the location and reflection
+information as inputs and uses fully connected layers to
+remove the interference of location displacement. ResNet is
+a state-of-the-art convolutional neural network that achieves
+remarkable success in image identification. We reproduce
+34-layer ResNet using the official code replacing the 2dimensional convolutional layers with 1-dimensional ones
+to fit our data structure.
+Results. Their performance in identifying six liquids
+with alcohol content ranging from 44.0% to 44.5% v/v is
+shown in Fig. 22. Although verified effective in calibrating the displacement within 3 cm, RC-Net achieves limited
+accuracy, i.e., 21.9%, on distinguishing liquid target with
+the displacement of a dozen centimeters. On the contrary,
+ResNet and ConvNet achieve much higher accuracy, i.e., over
+60.7%, without using features across multiple frequencies. It
+verifies the convolutional layer’s advantages of translationinvariant in feature extraction for the liquid that is placed
+in various ranges bins. When taking features across multiple
+frequencies as input, ConvNet achieves an average accuracy
+of 90.8%, which is higher than that of RC-Net (62.5%) and
+ResNet (82.8%). It benefits from the custom-designed network structure that deletes multiple feature pooling and
+scale downsampling to reduce the information loss in the
+feature transformation. Meanwhile, the residual connection
+and SE modules are introduced in each block to enhance
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+Accuracy(%)
+
+100
+
+0%
+
+0.2%
+
+14
+
+0.4%
+
+80
+
+40
+20
+
+Alcohol Measured
+
+Identification
+
+Alcohol
+
+in the Laboratory
+
+Accuracy
+
+1
+
+42.5 % v/v
+
+86.7 %
+
+2
+
+43.0 % v/v
+
+78.2 %
+
+3
+
+43.9 % v/v
+
+79.0 %
+
+44.4 % v/v
+
+78.5 %
+
+44.6 % v/v
+
+97.6 %
+
+6
+
+44.8 % v/v
+
+93.3 %
+
+7
+
+45.7 % v/v
+
+95.6 %
+
+8
+
+45.9 % v/v
+
+78.5 %
+
+46.8 % v/v
+
+76.8 %
+
+4
+5
+
+Mineral Water
+
+Green Tea
+
+Fanta
+
+Fig. 23: Identification of minor alcohol content in three different beverages. The average accuracy is 94.8%, 94.1%, and
+96.2% in mineral water, green tea, and Fanta, respectively.
+the representation power when extracting liquid-dependent
+features.
+6.5
+
+Labeled
+
+Brands
+
+60
+
+0
+
+TABLE 4: Alcohol concentration of different liquors and
+mmTaster’s ability to distinguish them.
+
+9
+
+45 % v/v
+
+46 % v/v
+On average
+
+84.9 %
+
+Case Study
+
+In this subsection, we conduct studies in two usage cases
+of mmTaster in daily life. (i) Identifying minor alcohol
+content in different beverages to protect users with alcohol
+allergies. (ii) Distinguishing different commercial liquors in
+the market with different brands, which exhibit variations
+in quality and price.
+6.5.1
+
+Alcohol Content Identification in Different Beverages
+
+Settings. To protect users with alcohol allergies, the awareness of alcohol content in one unknown beverage, e.g.,
+drinks served at a party, is of great necessity. We choose
+three commercial beverages that have different colors as
+solvents, i.e., mineral water, green tea, and Fanta. Then
+we use liquors to blend with these beverages, making the
+alcohol content to be 0%, 0.2%, and 0.4% v/v, respectively.
+We separately pour 400 ml of each liquid into a plastic cup.
+The data collection and model training process is as same as
+the above described in Sec. 6.2.2.
+Results. The identification results are shown in Fig. 23
+that mmTaster accurately distinguishes the alcohol content
+of 0%, 0.2%, and 0.4% v/v in each beverage. The average
+accuracy with the solvent of mineral water, green tea, and Fanta
+is 94.8%, 94.1%, and 96.2%, respectively. Note that although
+we separately train one model for each solvent, the solvent
+difference is easier to distinguish, i.e., both FG-LiquID [1]
+and mmTaster could distinguish samples of mineral water,
+green tea, and Fanta at an accuracy of over 97%. So in
+practical usage, we could first identify the solvent type,
+and then use the corresponding model to distinguish the
+alcohol content. These experimental results indicate that
+mmTaster performs robustly in liquids of different colors
+and is promising to serve as a fine-grained alcohol content
+detector for users with alcohol allergies.
+6.5.2
+
+Identify Liquors of Different Brands
+
+Settings. Given the common occurrence of counterfeit alcoholic beverages produced by refilling with inferior and
+cheaper alternatives [14], [18], [19], we bought 9 commercial
+liquors with different brands, which could be considered as
+possible counterfeits of each other. Each of them is labeled
+
+Fig. 24: Confusion matrix in distinguishing 9 different commercial liquors with similar alcohol content ranging from
+42.5% to 46.8% v/v. As shown in Table 4, the minor alcohol
+content difference may be as low as only 0.2% v/v. mmTaster achieves an average accuracy of 84.9%.
+with an alcohol content of 45% v/v or 46% v/v. Our measurements with an Alcohol Refractometer in the laboratory
+show that their alcohol content ranges from 42.5% to 46.8%
+with minor differences as shown in Table 4. It indicates that
+the possible counterfeits may have only a 0.2% v/v alcohol
+content difference from the authentic one, e.g., Brands 4 and
+6 compared to Brand 5. Following the process in Sec. 6.2.2,
+we collect 77,000 samples for each liquid as the training
+set and 35,000 samples for each liquid as the test set from
+various radar-target distances and angles. Using the training
+set’s data, we train one model and test its ability on the test
+set to distinguish samples of these liquors.
+Results. The identification accuracy for each liquor is
+shown in Table 4. mmTaster achieves an average accuracy
+of 84.9%. For comparison, we also use the state-of-the-art
+method, FG-LiquID [1], to distinguish these liquors. The
+average accuracy is only 15%, which is rather poor compared
+to mmTaster. It verifies that mmTaster has a stronger ability
+to detect deceptive counterfeit liquors. We also plot the
+confusion matrix of mmTaster’s prediction results in Fig. 24.
+Interestingly, we note that different from our intuition,
+samples of Brands 2, 3, and 4 are more challenging to
+distinguish rather than Brands 4, 5, and 6, which have more
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+similar alcohol content. We attribute this to the fact that for
+liquors of different brands, there are differences not only
+in alcohol but also in other content, e.g., acids, esters, and
+aldehydes [46].
+
+7
+
+D ISCUSSION AND F UTURE W ORK
+
+Reliability to identify non-alcoholic drinks. Currently, although mmTaster achieves promising results, we acknowledge the need for further improvements to ensure its reliability in commercial applications. Our future plan includes
+two parts. (i) Customized design for specific application scenarios. Currently mmTaster achieves an average accuracy of
+91% in identifying non-alcoholic drinks from those with
+minor alcohol content (0.2%, 0.4%, 0.6%, 0.8%, and 1.0%)
+in mobile scenarios, where the commercial liquid target are
+randomly placed. We plan to conduct experiments with fixed
+liquid targets at specified distances in front of the radar. By
+doing so, we aim to eliminate the interference of location
+changes and enhance the accuracy of non-alcoholic drink
+identification. (ii) Multiple sensors for higher reliability. We
+intend to explore the use of multiple radars or radars with
+more antennas to gather richer information from various
+signal paths, thus further enhancing the reliability of our
+technology for commercial use.
+Identification of more deceptive counterfeits. Currently, mmTaster enables accurate identification of 0.2% v/v
+alcohol content difference at an average accuracy of over
+90.8%. We also conduct experiments with data samples of
+0% and 0.1% v/v alcohol content following the same setup
+in Sec.6.2.2. The accuracy drops to 74.6% on identifying such
+similar liquids with only 0.1% v/v difference. It indicates
+that mmTaster still has its limitations in identifying rather
+similar liquids. In the future, we plan to further push the
+sensing limits in identifying the most deceptive counterfeits
+that may have 0.1% v/v or less content difference compared
+to the authentic one.
+Unknown containers. In many tasks, mmTaster does not
+require performing identification in unknown containers.
+For instance, when detecting counterfeits, the container is
+usually as same as the authentic one, only the difference in
+liquid content is required to detect. Extending the identification ability in a new container requires collecting extra data
+considering the novel and complex reflection patterns of
+mmWave on the unknown container. Currently, mmTaster
+performs well in various containers as shown in Fig. 17,
+including different materials and diameter scales. But it still
+requires prior training under specific containers and the
+identification in an unknown container remains an open
+problem that desires further exploration in future work.
+Fine-grained alcohol sensing for unknown liquids. As
+shown in Fig. 23, mmTaster enables fine-grained alcohol
+content sensing in different drinks with specific models
+trained for each drink. For the alcohol content sensing in
+one unknown liquid, we need to first identify the solvent
+and then employ the well-trained model to perform finergrained content identification. So far, we have collected 3000
+samples of 30 commonly seen liquids as described in our
+latest work, FG-LiquID [1], which could serve as a database
+to provide prior knowledge of different liquids. The dataset
+
+15
+
+of 30 liquids is available on GitHub 1 . In the future, we plan
+to further enrich the dataset with more kinds of commonly
+seen liquids. Meanwhile, we encourage more researchers
+who are interested in liquid sensing with mmWave to join
+the co-construction of our public dataset. Hopefully, with
+the joint efforts, there could be no unknown solutions for
+mmWave sensing.
+Fine-grained identification of other liquid content. So
+far, we mainly focus on the fine-grained identification of
+alcohol sensing, because many health, economic, and social
+problems are related to the consumption and counterfeits of
+liquors [13], [14], [16]. In our future work, we plan to adapt
+mmTaster to more practical usage with the fine-grained
+identification of other liquid content, e.g., blood glucose,
+urine protein, and chemicals.
+
+8
+
+R ELATED WORK
+
+In this section, we introduce the existing ubiquitous methods of liquid sensing and related work of mmWave sensing.
+8.1
+
+Ubiquitous Methods of Liquid Sensing
+
+We compare mmTaster with the state-of-the-art methods in
+Table 1. Generally speaking, mmTaster not only outperforms
+the existing methods with a powerful fine-grained sensing
+ability of 0.2% alcohol v/v, but also provides the best user
+experience for the sake of non-invasive sensing ability and
+high portability as a smartphone-based handheld system.
+In the following subsection, we introduce the related liquid
+sensing in detail.
+8.1.1 LED and Smartphone based Methods
+Earlier work leverages LEDs to design small-size liquid
+sensing devices, i.e., utensils [23] and ice-cube [9]. They
+recognize liquids that flood the LEDs based on light absorption. Although providing remarkable accuracy, i.e., 2%
+v/v alcohol, these methods suffer from the shortcomings
+of invasive measurement, which may pollute the liquid.
+Considering this, some recent researches employ the camera [12], [47] or accelerometer [2] of a smartphone to sense
+the liquid. Specifically, CapCam [47] and Vi-Liquid [2] both
+require pouring the liquid into a container in contact with
+a smartphone, which induces the liquid vibration using the
+vibro-motor. Then CapCam captures the surface waveform
+by the camera of a smartphone to estimate the tension
+so as to identify the liquid. While Vi-Liquid senses the
+liquid vibration with the smartphone’s accelerometer to
+distinguish liquids by viscosity. Both CapCam [47] and
+Vi-Liquid [2] require opening the bottle and transferring
+the liquid into a specific container, which is unacceptable
+for on-sale products. LiquidHash [12] identifies liquids by
+employing a smartphone camera to capture the movements
+of air bubbles generated by custom-designed bottle caps
+when users invert the bottle. Although LiquidHash does not
+need to open the bottle, it not only requires user efforts,
+but also only supports transparent bottles with customdesigned bottle caps. It bothers the lay users and fails for
+common liquids in non-transparent containers. Lili [48] and
+1. https://github.com/YumengLiang/dataset-of-mmwave/blob/
+main/dataset of FG-LiquID.zip
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+Microbe-Radar [49] propose to monitor the alcohol content
+changes in a sealed container during yeast fermentation.
+They use cheaper LEDs and one photodiode attached to
+the container to measure the surface tension and absorption
+spectrum while vibrating the container using a vibro-motor.
+These two methods achieve good performance in monitoring the change of liquid content in the same container. While
+mmTaster focuses on different application scenarios, i.e.,
+identifying the alcohol content in contact-less and mobile
+scenarios where the liquid target is randomly placed a
+dozen centimeters away.
+8.1.2
+
+Wireless Sensing based Methods
+
+Compared with the above methods, liquid sensing with
+wireless signals enables non-contact identification and
+keeps robust for colored liquid in untransparent containers
+or dark environments. Existing research could be classified
+into two categories according to the usage of wireless signals. LiquID [3], TagScan [5], WiMi [7], liqRay [22], and
+PackquID [11] measure the variation of wireless signals
+after penetrating the liquid to estimate the category. They
+all suffer from shortcomings that have to carefully place
+the liquid target at a fixed region among the transmitting
+and receiving antennas. By contrast, instead of deploying
+multiple devices on both sides of the liquid, Tagtag [6], RFEATS [8], and FG-LiquID [1] measure the reflected signal of
+the liquid, thus enabling higher usage freedom. Different
+from Tagtag [6], RF-EATS [8], which require bulky RFID
+devices to excite and receive signals, our latest work FGliquID leverages the compact coin-size mmWave radar to
+deliver better mobility. In this paper, we not only move a
+further step towards a more practical mobile system, i.e.
+develop the mmWave radar sensing system as a smartphone
+accessory, but also push the sensing limits to finer-grained
+concentration difference, i.e., 0.2% alcohol v/v.
+
+16
+
+9
+
+In this paper, we propose mmTaster, a mobile system using
+60GHz mmWave radar integrated with a smartphone to enable the distinction of extremely similar liquids, i.e., liquors
+with only 0.2% v/v alcohol content difference. mmTaster
+leverages liquid’s unique reflection coefficient for mmWave
+signals of different frequencies to extract informative liquiddependent features, and custom-design a convolutional
+neural network to perform fine-grained and robust liquid
+identification. Experimental results verify that mmTaster
+can identify the liquid content difference of 0.2% in various
+containers placed with random displacement and rotation.
+The fine-grained and non-invasive liquid identification ability of mmTaster enables amounts of exciting applications:
+e.g., detecting minor alcohol content in beverages and identifying counterfeits of liquors that are substituted with other
+lower-grade ones. We believe as a mobile handheld system,
+mmTaster is promising to serve as a “Liquid Taster” in
+amounts of daily scenarios.
+
+ACKNOWLEDGMENTS
+We appreciate editors and reviewers for their insightful
+suggestions. The work is supported in part by the Funds
+for Creative Research Groups of China (No. 61921003), the
+Youth Top Talent Support Program, and BUPT Excellent
+Ph.D. Students Foundation (CX2021201).
+
+R EFERENCES
+[1]
+
+[2]
+
+8.2
+
+mmWave Sensing
+
+Recently, a surge of mmWave signal based ubiquitous sensing is rising, e.g., environmental mapping [50], [51], gesture
+recognition [52], [53], [54], [55], gait identification [56], [57],
+vital signs monitoring [58], [59], [60], and vibration measurement [33]. The main reason is that mmWave signal
+has a short wavelength and thus enables high-resolution
+perception. Meanwhile, considering the light and compact
+hardware of mmWave radar, some recent researches explore its application in ubiquitous material identification
+for common users [27], [61]. OSL [61] uses deep learning models to learn features from mmWave radar data
+to identify four kinds of materials, e.g., tile and laminate.
+mSense [27] proposes to distinguish 5 types of materials,
+i.e., aluminum, wood, ceramic, water, and plastic. Compared
+to these coarse-grained material identification methods, our
+latest work FG-liquID [1] pushes the sensing limits of
+mmWave sensing to finer-grained, i.e. distinguishing 30
+quite similar liquids, including liquors with the difference
+of 1% alcohol v/v. In this paper, mmTaster moves a further
+step in fine-grained liquid identification, i.e. distinguish only
+0.2% alcohol v/v difference, which strengthens the ability to
+detect strong counterfeits.
+
+C ONCLUSION
+
+[3]
+
+[4]
+
+[5]
+
+[6]
+
+[7]
+
+[8]
+
+Y. Liang, A. Zhou, H. Zhang, X. Wen, and H. Ma, “Fg-liquid: A
+contact-less fine-grained liquid identifier by pushing the limits of
+millimeter-wave sensing,” Proceedings of the ACM on Interactive,
+Mobile, Wearable and Ubiquitous Technologies, vol. 5, no. 3, pp. 1–27,
+2021.
+Y. Huang, K. Chen, Y. Huang, L. Wang, and K. Wu, “A portable
+and convenient system for unknown liquid identification with
+smartphone vibration,” IEEE Transactions on Mobile Computing,
+vol. 22, no. 4, pp. 1894–1911, 2023.
+A. Dhekne, M. Gowda, Y. Zhao, H. Hassanieh, and R. R. Choudhury, “Liquid: A wireless liquid identifier,” in Proceedings of the
+16th Annual International Conference on Mobile Systems, Applications,
+and Services, MobiSys 2018, Munich, Germany, June 10-15, 2018, 2018,
+pp. 442–454.
+S. Yue and D. Katabi, “Liquid testing with your smartphone,”
+in Proceedings of the 17th Annual International Conference on Mobile
+Systems, Applications, and Services, MobiSys 2019, Seoul, Republic of
+Korea, June 17-21, 2019, 2019, pp. 275–286.
+J. Wang, J. Xiong, X. Chen, H. Jiang, R. K. Balan, and D. Fang,
+“Tagscan: Simultaneous target imaging and material identification
+with commodity RFID devices,” in Proceedings of the 23rd Annual
+International Conference on Mobile Computing and Networking, MobiCom 2017, Snowbird, UT, USA, October 16 - 20, 2017, 2017, pp.
+288–300.
+B. Xie, J. Xiong, X. Chen, E. Chai, L. Li, Z. Tang, and D. Fang,
+“Tagtag: material sensing with commodity RFID,” in Proceedings
+of the 17th Conference on Embedded Networked Sensor Systems, SenSys
+2019, New York, NY, USA, November 10-13, 2019, 2019, pp. 338–350.
+C. Feng, J. Xiong, L. Chang, J. Wang, X. Chen, D. Fang, and
+Z. Tang, “Wimi: Target material identification with commodity
+wi-fi devices,” in 39th IEEE International Conference on Distributed
+Computing Systems, ICDCS 2019, Dallas, TX, USA, July 7-10, 2019,
+2019, pp. 700–710.
+U. Ha, J. Leng, A. Khaddaj, and F. Adib, “Food and liquid sensing
+in practical environments using rfids,” in 17th USENIX Symposium
+on Networked Systems Design and Implementation, NSDI 2020, Santa
+Clara, CA, USA, February 25-27, 2020, 2020, pp. 1083–1100.
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+[9]
+
+H. Matsui, T. Hashizume, and K. Yatani, “Al-light: An alcoholsensing smart ice cube,” Proceedings of the ACM on interactive,
+mobile, wearable and ubiquitous technologies, vol. 2, no. 3, pp. 1–20,
+2018.
+[10] U. Ha, Y. Ma, Z. Zhong, T. Hsu, and F. Adib, “Learning food
+quality and safety from wireless stickers,” in Proceedings of the 17th
+ACM Workshop on Hot Topics in Networks, HotNets 2018, Redmond,
+WA, USA, November 15-16, 2018, 2018, pp. 106–112.
+[11] F. Shang, P. Yang, Y. Yan, and X.-Y. Li, “Packquid: In-packet
+liquid identification using rf signals,” Proceedings of the ACM on
+Interactive, Mobile, Wearable and Ubiquitous Technologies, vol. 6, no. 4,
+pp. 1–27, 2023.
+[12] B. Sun, S. R. X. Tan, Z. Ren, M. C. Chan, and J. Han, “Detecting counterfeit liquid food products in a sealed bottle using a
+smartphone camera,” in Proceedings of the 20th Annual International
+Conference on Mobile Systems, Applications and Services, 2022, pp.
+42–55.
+[13] https://www.who.int/news-room/fact-sheets/detail/alcohol,
+WHO Reports of Alcohol, accessed: 2023-02-02.
+[14] K. Everstine, J. Spink, and S. Kennedy, “Economically motivated
+adulteration (ema) of food: common characteristics of ema incidents,” Journal of food protection, vol. 76, no. 4, pp. 723–735, 2013.
+[15] H. Vally and P. Thompson, “Allergic and asthmatic reactions to
+alcoholic drinks,” Addiction biology, vol. 8, no. 1, pp. 3–11, 2003.
+[16] https://www.worldtrademarkreview.com/global-guide/
+anti-counterfeiting-and-online-brand-enforcement/2017/article/
+food-and-beverages-fighting-counterfeits-worldwide, Food and
+beverages: fighting counterfeits worldwide, accessed: 2023-02-02.
+[17] https://www.gazettelive.co.uk/news/teesside-news/
+fake-vodka-skippers-lane-firm-10428650, note= Accessed: 202308-30, year = Fake vodka: Skippers Lane firm fined after more
+than 1,000 bottles seized during raids.Teesside News.
+[18] S. Lin and S. Salcido-Keamo, “Chapter 12 - fraud in wine
+and other alcoholic beverages,” in Food Fraud, R. S. Hellberg,
+K. Everstine, and S. A. Sklare, Eds. Academic Press, 2021, pp.
+233–247. [Online]. Available: https://www.sciencedirect.com/
+science/article/pii/B978012817242100004X
+Wine
+fraud,
+[19] https://en.wikipedia.org/wiki/Wine fraud,
+Wikipedia., accessed: 2023-08-30.
+[20] N. Ogrinc, I. Košir, J. Spangenberg, and J. Kidrič, “The application
+of nmr and ms methods for detection of adulteration of wine, fruit
+juices, and olive oil. a review,” Analytical and bioanalytical chemistry,
+vol. 376, pp. 424–430, 2003.
+[21] M. Gallignani, S. Garrigues, and M. de La Guardia, “Direct
+determination of ethanol in all types of alcoholic beverages by
+near-infrared derivative spectrometry,” Analyst, vol. 118, no. 9, pp.
+1167–1173, 1993.
+[22] F. Shang, P. Yang, Y. Yan, and X.-Y. Li, “Liqray: non-invasive and
+fine-grained liquid recognition system,” in Proceedings of the 28th
+Annual International Conference on Mobile Computing And Networking, 2022, pp. 296–309.
+[23] Q. Huang, Z. Yang, and Q. Zhang, “Smart-u: smart utensils
+know what you eat,” in IEEE INFOCOM 2018-IEEE Conference on
+Computer Communications. IEEE, 2018, pp. 1439–1447.
+[24] https://www.ti.com/lit/an/swra554a/swra554a.pdf,
+MIMO
+Radar - Texas Instruments, accessed: 2023-04-06.
+[25] D. Dobkin, The RF in RFID: passive UHF RFID in practice, 01 2007.
+[26] O. Landron, M. J. Feuerstein, and T. S. Rappaport, “A comparison of theoretical and empirical reflection coefficients for typical
+exterior wall surfaces in a mobile radio environment,” IEEE Transactions on Antennas and Propagation, vol. 44, no. 3, pp. 341–351,
+1996.
+[27] C. Wu, F. Zhang, B. Wang, and K. R. Liu, “msense: Towards mobile
+material sensing with a single millimeter-wave radio,” Proceedings
+of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies, vol. 4, no. 3, pp. 1–20, 2020.
+[28] https://www.google.com/atap/project-soli/, Project Soli, accessed: 2023-03-10.
+[29] T. Sato and R. Buchner, “Dielectric relaxation processes in
+ethanol/water mixtures,” The Journal of Physical Chemistry A, vol.
+108, no. 23, pp. 5007–5015, 2004.
+[30] Q. Liu, F. Weng, and S. J. English, “An improved fast microwave
+water emissivity model,” IEEE Transactions on Geoscience and Remote Sensing, vol. 49, no. 4, pp. 1238–1250, 2010.
+[31] W. Ellison, “Permittivity of pure water, at standard atmospheric
+pressure, over the frequency range 0–25 thz and the temperature
+
+17
+
+range 0–100 c,” Journal of physical and chemical reference data, vol. 36,
+no. 1, pp. 1–18, 2007.
+[32] P. Petong, R. Pottel, and U. Kaatze, “Water- ethanol mixtures at
+different compositions and temperatures. a dieletric relaxation
+study,” The Journal of Physical Chemistry A, vol. 104, no. 32, pp.
+7420–7428, 2000.
+[33] J. Guo, Y. He, C. Jiang, M. Jin, S. Li, J. Zhang, R. Xi, and Y. Liu,
+“Measuring micrometer-level vibrations with mmwave radar,”
+IEEE Transactions on Mobile Computing, vol. 22, no. 4, pp. 2248–
+2261, 2023.
+[34] C. Jiang, J. Guo, Y. He, M. Jin, S. Li, and Y. Liu, “mmvib:
+micrometer-level vibration measurement with mmwave radar,”
+in The 26th Annual International Conference on Mobile Computing
+(MobiCom’20). ACM, 2020, pp. 45:1–45:13.
+[35] T. Wiatowski and H. Bölcskei, “A mathematical theory of deep
+convolutional neural networks for feature extraction,” IEEE Transactions on Information Theory, vol. 64, no. 3, pp. 1845–1866, 2018.
+[36] K. He, X. Zhang, S. Ren, and J. Sun, “Deep residual learning for
+image recognition,” in 2016 IEEE Conference on Computer Vision and
+Pattern Recognition, CVPR 2016, Las Vegas, NV, USA, June 27-30,
+2016. IEEE Computer Society, 2016, pp. 770–778.
+[37] S. Ioffe and C. Szegedy, “Batch normalization: Accelerating deep
+network training by reducing internal covariate shift,” in Proceedings of the 32nd International Conference on Machine Learning, ICML
+2015, Lille, France, 6-11 July 2015, 2015, pp. 448–456.
+[38] Y. Li and Y. Yuan, “Convergence analysis of two-layer neural
+networks with relu activation,” in Advances in Neural Information
+Processing Systems 30: Annual Conference on Neural Information
+Processing Systems 2017, 4-9 December 2017, Long Beach, CA, USA,
+2017, pp. 597–607.
+[39] J. Hu, L. Shen, and G. Sun, “Squeeze-and-excitation networks,”
+in Proceedings of the IEEE conference on computer vision and pattern
+recognition, 2018, pp. 7132–7141.
+[40] N. Srivastava, G. Hinton, A. Krizhevsky, I. Sutskever, and
+R. Salakhutdinov, “Dropout: a simple way to prevent neural
+networks from overfitting,” The journal of machine learning research,
+vol. 15, no. 1, pp. 1929–1958, 2014.
+[41] G. Klambauer, T. Unterthiner, A. Mayr, and S. Hochreiter, “Selfnormalizing neural networks,” Advances in neural information processing systems, vol. 30, 2017.
+[42] J. Lien, N. Gillian, M. E. Karagozler, P. Amihood, C. Schwesig,
+E. Olson, H. Raja, and I. Poupyrev, “Soli: ubiquitous gesture
+sensing with millimeter wave radar,” ACM Trans. Graph., vol. 35,
+no. 4, pp. 142:1–142:19, 2016.
+[43] D. P. Kingma and J. Ba, “Adam: A method for stochastic optimization,” arXiv preprint arXiv:1412.6980, 2014.
+[44] L. Van der Maaten and G. Hinton, “Visualizing data using t-sne.”
+Journal of machine learning research, vol. 9, no. 11, 2008.
+[45] K. He, X. Zhang, S. Ren, and J. Sun, “Deep residual learning for
+image recognition,” in 2016 IEEE Conference on Computer Vision and
+Pattern Recognition, CVPR 2016, Las Vegas, NV, USA, June 27-30,
+2016, 2016, pp. 770–778.
+[46] Z. Xiao, D. Yu, Y. Niu, F. Chen, S. Song, J. Zhu, and G. Zhu, “Characterization of aroma compounds of chinese famous liquors by gas
+chromatography–mass spectrometry and flash gc electronic-nose,”
+Journal of Chromatography B, vol. 945, pp. 92–100, 2014.
+[47] S. Yue and D. Katabi, “Liquid testing with your smartphone,”
+in Proceedings of the 17th Annual International Conference on Mobile
+Systems, Applications, and Services, MobiSys 2019, Seoul, Republic of
+Korea, June 17-21, 2019, 2019, pp. 275–286.
+[48] Y. Huang, K. Chen, L. Wang, Y. Dong, Q. Huang, and K. Wu, “Lili:
+liquor quality monitoring based on light signals,” in Proceedings
+of the 27th Annual International Conference on Mobile Computing and
+Networking, 2021, pp. 256–268.
+[49] Y. Huang, K. Chen, J. Zhao, L. Wang, and K. Wu, “Beverage
+deterioration monitoring based on surface tension dynamics and
+absorption spectrum analysis,” IEEE Transactions on Mobile Computing, 2023.
+[50] F. Guidi, A. Guerra, and D. Dardari, “Personal mobile radars
+with millimeter-wave massive arrays for indoor mapping,” IEEE
+Transactions on Mobile Computing, vol. 15, no. 6, pp. 1471–1484,
+2015.
+[51] A. Zhou, S. Yang, Y. Yang, Y. Fan, and H. Ma, “Autonomous environment mapping using commodity millimeter-wave network
+device,” in 2019 IEEE Conference on Computer Communications,
+INFOCOM 2019, Paris, France, April 29 - May 2, 2019, 2019, pp.
+1126–1134.
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Mobile Computing. This is the author's version which has not been fully edited and
+content may change prior to final publication. Citation information: DOI 10.1109/TMC.2023.3339141
+
+IEEE TRANSACTIONS ON MOBILE COMPUTING
+
+[52] Y. Li, D. Zhang, J. Chen, J. Wan, D. Zhang, Y. Hu, Q. Sun, and
+Y. Chen, “Towards domain-independent and real-time gesture
+recognition using mmwave signal,” IEEE Transactions on Mobile
+Computing, pp. 1–15, 2022.
+[53] H. Liu, Y. Wang, A. Zhou, H. He, W. Wang, K. Wang, P. Pan, Y. Lu,
+L. Liu, and H. Ma, “Real-time arm gesture recognition in smart
+home scenarios via millimeter wave sensing,” Proc. ACM Interact.
+Mob. Wearable Ubiquitous Technol., vol. 4, no. 4, pp. 140:1–140:28,
+2020.
+[54] H. Liu, K. Cui, K. Hu, Y. Wang, A. Zhou, L. Liu, and H. Ma,
+“Mtranssee: Enabling environment-independent mmwave sensing based gesture recognition via transfer learning,” Proceedings of
+the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies,
+vol. 6, no. 1, pp. 1–28, 2022.
+[55] Y. Wang, H. Liu, K. Cui, A. Zhou, W. Li, and H. Ma, “m-activity:
+Accurate and real-time human activity recognition via millimeter
+wave radar,” in ICASSP 2021 - 2021 IEEE International Conference
+on Acoustics, Speech and Signal Processing (ICASSP), 2021, pp. 8298–
+8302.
+[56] Z. Meng, S. Fu, J. Yan, H. Liang, A. Zhou, S. Zhu, H. Ma, J. Liu, and
+N. Yang, “Gait recognition for co-existing multiple people using
+millimeter wave sensing,” in The Thirty-Fourth AAAI Conference on
+Artificial Intelligence, AAAI 2020, New York, NY, USA, February 7-12,
+2020, 2020, pp. 849–856.
+[57] M. Z. Ozturk, C. Wu, B. Wang, and K. R. Liu, “Gaitcube: Deep
+data cube learning for human recognition with millimeter-wave
+radio,” IEEE Internet of Things Journal, vol. 9, no. 1, pp. 546–557,
+2022.
+[58] J. Chen, D. Zhang, Z. Wu, F. Zhou, Q. Sun, and Y. Chen, “Contactless electrocardiogram monitoring with millimeter wave radar,”
+IEEE Transactions on Mobile Computing, pp. 1–17, 2022.
+[59] C. Xu, H. Li, Z. Li, H. Zhang, A. S. Rathore, X. Chen, K. Wang,
+M. Huang, and W. Xu, “Cardiacwave: A mmwave-based scheme
+of non-contact and high-definition heart activity computing,” Proc.
+ACM Interact. Mob. Wearable Ubiquitous Technol., vol. 5, no. 3, pp.
+135:1–135:26, 2021.
+[60] Z. Chen, T. Zheng, C. Cai, and J. Luo, “Movi-fi: Motion-robust
+vital signs waveform recovery via deep interpreted rf sensing,” in
+The 27th Annual International Conference on Mobile Computing and
+Networking (MobiCom’21). ACM, 2021, p. 392–405.
+[61] J. Weiß and A. Santra, “One-shot learning for robust material
+classification using millimeter-wave radar system,” IEEE sensors
+letters, vol. 2, no. 4, pp. 1–4, 2018.
+
+Yumeng Liang is currently pursuing the Ph.D.
+degree at Beijing University of Posts and
+Telecommunications (BUPT), majoring in Computer Science and Technology. He received his
+B.E. degree from BUPT in 2018. His research interests include wireless sensing, ubiquitous and
+mobile computing, and machine learning.
+
+Pu Shi is currently pursuing the master’s degree in the School of Computer Science, Beijing University of Posts and Telecommunication,
+Beijing, China. She received her BEng degree in
+Compute Science and Technology from Henan
+University, Henan, China, in 2021. Her primary
+research interests include wireless communication, wearable devices, and wireless sensor.
+
+18
+
+Zixin Zheng is currently working toward the
+master’s degree in the School of Computer Science, Beijing University of Posts and Telecommunication, Beijing, China. She received the BE
+degree in software engineering from Shandong
+University, Jinan, China, in 2022. Her research
+interests include wireless sensing, wearable devices and liquid identification.
+
+Lingyu Pu currently working toward the master’s degree in the School of Computer Science,
+Beijing University of Posts and Telecommunications, Beijing, China. He received the BE degree
+in Information engineering from Southeast University, Nanjing, China, in 2018. His research
+interests include mobile sensing, the Internet of
+Things, and wearable devices.
+
+Anfu Zhou (Member, IEEE) received his Ph.D
+degree in computer science from the Institute
+of Computing Technology, Chinese Academy of
+Sciences in 2012. Before that, he received B.S.
+degree from Renmin University of China. He is
+now a professor at the school of Computer Science, Beijing University of Posts and Telecommunications. His research interests include mobile computing, wireless networking and IoT systems.
+
+Huadong Ma (Fellow, IEEE) received the B.S.
+degree in mathematics from Henan Normal
+University, Xinxiang, China, in 1984, the M.S.
+degree in computer science from Shenyang
+Institute of Computing Technology, Chinese
+Academy of Science, Beijing, China, in 1990,
+and the Ph.D. degree in computer science from
+the Institute of Computing Technology, Chinese
+Academy of Science in 1995. He is currently a
+Professor of School of Computer Science, Beijing University of Posts and Telecommunications,
+China. From 1999 to 2000, he held a Visiting Position with the University of Michigan, Ann Arbor, MI, USA. His current research interests
+include Internet of Things and sensor networks, multimedia computing, and he has published more than 300 papers in journals (such
+as ACM/IEEE Transactions) or conferences (such as ACM MobiCom,
+ACM SIGCOMM, IEEE INFOCOM) and five books. Dr. Ma received the
+Natural Science Award of the Ministry of Education, China, in 2017.
+He received the 2019 Prize Paper Award of IEEE TRANSACTIONS
+ON MULTIMEDIA, 2018 Best Paper Award from IEEE MULTIMEDIA,
+Best Paper Award in IEEE ICPADS 2010, and Best Student Paper
+Award in IEEE ICME 2016 for his coauthored papers. He received the
+National Funds for Distinguished Young Scientists in 2009. He is an
+Editorial Board Member of the IEEE Transactions on Multimedia, IEEE
+IoT Journal, ACM Transactions on Internet of Things. He serves as Chair
+of ACM SIGMOBILE China.
+
+Authorized licensed use limited to: Central South University. Downloaded on April 22,2024 at 03:04:15 UTC from IEEE Xplore. Restrictions apply.
+© 2023 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.See https://www.ieee.org/publications/rights/index.html for more information.
+
+

@@ -1,0 +1,522 @@
+SOURCE: 毕业设计\毕业设计\文献翻译.docx
+SUFFIX: .docx
+SIZE: 14373235
+
+文献翻译
+题    目：
+FG-LiquID：突破毫米波传感极限的非接触式细粒度液体识别器
+学生姓名：
+王杰
+指导教师：
+张永敏
+学    院：
+计算机学院
+专业班级：
+计科2102班
+本科生院制
+2025年3月
+FG-LiquID：突破毫米波传感极限的非接触式细粒度液体识别器
+YUMENG LIANG，北京邮电大学，中国
+ANFU ZHOU，北京邮电学院，中国
+HUANHUANZHANG，北京邮电大学，中国
+XINZHE WEN，北京邮电大学，中国
+HUADONG MA，北京邮电大学，中国
+通过无线传感进行非接触式液体识别在我们的日常生活中具有广泛的潜在应用，例如检测液体中的酒精含量，区分变质牛奶和新鲜牛奶，甚至检测水污染。近年的研究已经证实了利用毫米波雷达进行粗粒度材料识别的可行性，例如区分液体和毯子。然而，这些研究没有充分利用毫米波在细粒材料分类方面的传感极限。本文提出了FG-LiquID，这是一种精确且鲁棒的细粒度液体识别系统。为了达到所需的精细粒度，FG-LiquID首先关注毫米波频谱中较小但信息丰富的区域，以提取液体最具辨识度的特征。然后，我们设计了一种新的神经网络，该网络可以发现并利用毫米波传感器上多天线的隐藏信号模式。通过这种方式，FG-LiquID学会了校准信号，并最终消除了液体容器微小位移/旋转引起的位置干扰的不利影响，从而确保了对日常使用场景的稳健识别。使用定制构建原型的广泛实验结果表明，FG-LiquID可以在5种不同场景下准确区分30种不同的液体，平均准确率为97%。更重要的是，它可以区分相似度非常高的液体，例如酒精体积浓度仅相差1%的液体。
+CCS Concepts: • Human-centered computing → Ubiquitous and mobile computing design and evaluation methods.
+116116其他关键词和短语：无线传感、非接触式传感、60GHz毫米波、FMCW雷达、材料识别、液体识别、神经网络
+116
+116
+ACM参考格式：
+Yumeng Liang, Anfu Zhou, Huanhuan Zhang, Xinzhe Wen, and Huadong Ma. 2021。FG-LiquID：突破毫米波传感极限的非接触式细粒液体识别器。Proc. ACM Interact. Mob. Wearable Ubiquitous Technol. 5，3，第116条（2021年9月），27页。https://doi.org/10.1145/3478075
+作者地址：Yumeng Liang, liangym@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing, China, 100876; Anfu Zhou, zhouanfu@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing, China, 100876; Huanhuan Zhang, zhanghuanhuan@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing, China, 100876; Xinzhe Wen, 1998@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing, China, 100876; Huadong Ma, mhd@bupt.edu.cn, Beijing University of Posts and Telecommunications, No.10 Xitucheng Road, Beijing, China, 100876.
+允许免费制作本作品全部或部分的数字或硬拷贝供个人或课堂使用，前提是复制品不是为了盈利或商业利益而制作或分发的，并且副本在首页上注明本通知和完整引用。必须尊重ACM以外的其他人拥有的本作品组成部分的版权。允许用学分进行摘要。以其他方式复制或重新发布、在服务器上发布或重新分发到列表，需要事先获得特定许可和/或支付费用。请求来自的权限permissions@acm.org.
+©2021 Association for Computing Machinery.
+9567/2021/9-第116款15.00美元
+https://doi.org/10.1145/3478075
+导言
+液体识别可以实现如安全检查、水污染检查和血液含量分析等大量的广泛普遍的应用，对人类生活产生巨大影响[5,29,37,49]。它使人们无需尝或闻就能区分液体。此外，细粒度的液体识别器甚至可以超越人类的感知极限，例如区分百事可乐和可口可乐，或是酒精体积含量分别为52%和53%（ABV）的酒水。传统方法[29,31,34,35]依赖于频谱学来实现准确的液体识别，这需要昂贵的专用设备，并且只能在实验室环境中工作。
+图 1 FG-LiquID的使用场景。使用FG-LiquID，用户可以获得液体类别的精细预测，例如饮料中酒精含量的预测。毫米波雷达的尺寸只有一枚硬币那么大，在移动计算方面具有巨大的潜力。它可以很好地用于以下应用：液体安全检查、血液含量分析、水污染检测等。
+近年来，已经有许多研究探索通过无线信号进行非接触式液体识别的可行性，即RFID[37,42]、UWB[5]、Wi-Fi[6]以及毫米波（mmWave）雷达[39,48,61]。它们通过分析反射或穿透目标的信号变化来区分不同的材料，从而实现非接触和非破坏性的识别，即无需打开容器即可分析容器的内容物。特别是，LiquID[5]、TagScan[37]和WiMi[6]分别利用UWB、RFID和Wi-Fi来识别需要放置在固定区域的大型容器中的液体。这使得识别任务非常不灵活和不便。最近的研究致力于探索更灵活的反射信号解决方案，但仍然需要使用多个笨重的设备[53]或使用机器人移动天线[42]。另一文献[10]利用液体和RFID标签与笨重的双频激励设备的近场耦合进行细粒度液体识别。与笨重的RFID读取器和长尺寸的Wi-Fi天线相比，轻便紧凑的毫米波雷达是一种更有前景的用途广泛的应用。毫米波雷达能够实现具有大感知范围的精确环境感知，已被用于识别不同的物体[48,61]。最新研究[39,40]利用毫米波雷达实现粗粒材料分类，例如区分液体和地毯。他们的工作表明了毫米波雷达在这种粗粒材料分类中的前景，但并没有充分探索毫米波雷达对细粒材料分类，特别是细粒液体识别的感知极限。
+本文提出了FG-LiquID，这是一种基于毫米波传感的柔性细粒液体识别鲁棒系统。图1显示了FG-LiquID的潜在使用场景。FG-LiquID能够感知类似液体之间极其微小的差异，例如ABV差异为1%的液体。此外，FG-LiquID不需要特定的大型容器或附加标签。相比之下，它能识别普通日常使用的杯子中仅有1%差别的酒精浓度。FG-LiquID在允许液体容器的随机和微小位移/旋转方面的表现也更加稳健。当试图实现FG-LiquID的精确和鲁棒的细粒液体识别时，出现了两个主要挑战。
+挑战1：细粒度液体识别。从类似液体反射的信号之间的差异非常微小，很难与周围干扰引起的信号变化区分开来，例如最小的多径效应和不稳定的背景噪声。在具有复杂多径效应的多种环境中，如何提取细粒度材料相关特征是主要挑战。在这项工作中，我们采用了一种近距离观察的方法，就像成像识别文献中的一些研究一样[8]。我们特别建议关注信息量最大的区域，即毫米波频谱的峰值区域，从中我们可以获得最具鉴别性的特征来进行细粒度识别。更具体地说，我们设计了一种名为RC-Net的新型神经网络，用于自动提取材料相关特征，进而实现细粒度材料识别。RC-Net捕获细粒度特征的强大能力主要归功于其精细的神经网络，我们设计了结合非线性变换的多层架构，以提高微小信号区分的灵敏度。
+挑战2：强大的液体识别。在日常生活场景中，即使仔细重新定位，液体容器的微小位置变化也不可避免地会发生。在区分极其相似的液体时，它严重影响了传感系统的鲁棒性。我们将此问题称为位置干扰。为了进行稳健的识别，我们进行了一系列测量，以探索位置干扰对毫米波信号的影响。关键的观察结果是，位置干扰在毫米波雷达的多个天线上呈现出不同的模式，这可用于检测和进一步消除位置干扰。请注意，与Wi-Fi不同，由于波长极短，多个毫米波天线可以集成在一个小芯片上，这为我们的系统利用多天线提供了便利。基于这一发现，我们设计了一种新的多天线信号处理方法，称为MASP，它利用多个天线之间的信号相关性来提取额外的信息，即精确的位置信息。它有助于我们的系统意识到微小的位置变化。此外，我们将RC-Net与校准模块结合在一起，以自动消除干扰。具体来说，该模块首先提取校准特征，然后利用自适应融合方法评估位置变化的程度，进而生成与材料相关的特征，以进行细粒度液体识别。
+我们使用具有2×4天线相控阵的60GHz毫米波雷达实现了FG-LiquID的原型，并在五个典型环境中对其进行了评估：空大厅、餐厅、宿舍、会议室和教室。实验结果验证了FG-LiquID能够实现准确、稳健的细粒液体识别：准确区分了30种不同的液体，包括水、矿泉水、可乐、酒水、牛奶、苏打水等，平均准确率为97%。更重要的是，FG-LiquID可以区分与人类味觉和嗅觉难以区分的相似度很高的液体，例如ABV分别为52%、53%、55%和56%的酒水。
+主要成果总结如下：
+我们提出了一种鲁棒的细粒度液体识别器FG-LiquID，它可以区分非常相似的液体，例如ABV为52%和53%的液体。对30种不同细粒度液体的实验表明，FG-LiquID的准确识别性能总体准确率为97%。
+我们揭示了液体容器的微小位移与毫米波传感器多个天线上的毫米波信号模式之间的潜在相互作用，并提出了一种新的多天线信号处理机制，结合定制设计的神经网络，消除位置变化的不利影响，从而实现鲁棒的液体识别。
+我们用60GHz COTS毫米波雷达实现了FG-LiquID，并进行了全面的实验来验证其性能。在五个不同雷达目标距离的室内环境中进行的实验验证了FG-LiquID的鲁棒性。此外，一些案例研究表明，FG-LiquID在实际的日常生活场景中具有巨大的应用潜力，例如：（i）区分新鲜和变质的牛奶，（ii）区分酒精浓度相同的擦拭和食用酒精。
+用毫米波雷达认识液体
+在本节中，我们介绍使用毫米波信号进行液体识别的背景以及日常生活中细粒度液体识别必须解决的关键挑战。
+图 2 液体识别图示				图 3 随杯中液体不同，RSS测量值的变化
+2.1 准备工作
+毫米波雷达。如图2所示，60GHz毫米波雷达发射的电磁波波长为5毫米，对周围物体的存在很敏感[61]。调频连续波（FMCW）雷达发射的信号通过线性增加的频率进行调制，这些信号将被物体反射，然后被雷达上的接收器天线接收。可通过混合发射和接收信号产生的频率偏移来测量飞行时间，从而计算感测对象的范围[26]。反射信号与物体的材料密切相关[19,61]，这有助于通过逆向工程来预测材料类别。
+信号因不同液体的反射而变化。不同的液体具有各自独特的性质，例如密度和介电常数，它们对毫米波的吸收和散射有不同的影响。如图3所示，我们展示了将不同液体倒入距离雷达0.38m的杯子中时的接收信号强度（RSS）。距离约0.38m处的峰值表明存在检测到的物体。当将具有相对较高介电常数的导电液体（水）倒入杯中时，峰值的RSS值会升高，而当倒入具有相对较低介电常数（酒精）的非导电液体时，峰值RSS值会下降。原因是非导电液体反射的信号比导电液体少得多[42]。
+为了从理论上证明利用反射毫米波信号的RSS进行液体识别的可行性，我们进一步提出了一种反射模型，将反射RSS与液体的反射系数联系起来。目标反射信号的RSS：𝑆𝑡𝑎𝑟𝑔𝑒𝑡 由两部分组成：容器反射信号的RSS：𝑆𝑐𝑜𝑛𝑡𝑎𝑖𝑛𝑒𝑟 和被液体反射的RSS：𝑆𝑙𝑖𝑞𝑢𝑖𝑑 :
+(1)
+图 4 不同酒精浓度的酒水反射的毫米波信号的测量RSS值。图 4 不同酒精浓度的酒水反射的毫米波信号的测量RSS值。
+图 4 不同酒精浓度的酒水反射的毫米波信号的测量RSS值。
+图 4 不同酒精浓度的酒水反射的毫米波信号的测量RSS值。
+表1 不同液体反射的毫米波信号的相对电容率（实部）和测量的RSS。
+液体类别介电常数(真实部分)RSS(db)食用油15.3-40.67啤酒36.2-35.39鲜奶72.93-33.39水76.7-31.97可口可乐80.75-31.00百事可乐83.65-30.33液体类别介电常数(真实部分)RSS(db)食用油15.3-40.67啤酒36.2-35.39鲜奶72.93-33.39水76.7-31.97可口可乐80.75-31.00百事可乐83.65-30.33
+液体
+类别
+介电常数
+(真实部分)
+RSS
+(db)
+食用油
+15.3
+-40.67
+啤酒
+36.2
+-35.39
+鲜奶
+72.93
+-33.39
+水
+76.7
+-31.97
+可口可乐
+80.75
+-31.00
+百事可乐
+83.65
+-30.33
+液体
+类别
+介电常数
+(真实部分)
+RSS
+(db)
+食用油
+15.3
+-40.67
+啤酒
+36.2
+-35.39
+鲜奶
+72.93
+-33.39
+水
+76.7
+-31.97
+可口可乐
+80.75
+-31.00
+百事可乐
+83.65
+-30.33
+当识别同一容器中的不同液体时，𝑆𝑐𝑜𝑛𝑡𝑎𝑖𝑛𝑒𝑟是恒定的，所以𝑆𝑡𝑎𝑟𝑔𝑒𝑡仅受𝑆𝑙𝑖𝑞𝑢𝑖𝑑影响, 可以由Friis传输公式[40]来表述：
+(2)
+𝑆𝑖𝑛𝑝𝑢𝑡表示进入液体的信号强度，𝐺𝑡 and 𝐺𝑟表示发射天线和接收天线的增幅，𝑑 表示距离雷达的距离，𝜆 表示毫米波的波长，𝑅𝑙𝑖𝑞𝑢𝑖𝑑表示由液体确定的反射系数。在相同距离进行识别时，除方程式2中𝑅𝑙𝑖𝑞𝑢𝑖𝑑以外的参数是恒定的。根据菲涅耳方程[40]，Rliquid可以描述为：
+(3)
+𝑛𝑙𝑖𝑞𝑢𝑖𝑑表示液体的折射率。𝑛𝑖𝑛𝑝𝑢𝑡表示由容器和空气组成的输入材料的折射率。（这里我们把除液体之外的其他材料视为一种复合材料。）折射率只与材料的介电常数有关𝜀 = 𝜀+ 𝜀 [40]，其中折射率𝑛可以设定为. 根据方程式2和方程式3，在相同的设置下，液体反射信号的RSS 𝑆𝑙𝑖𝑞𝑢𝑖𝑑 仅与折射率有关，折射率由液体的介电常数𝜀决定. 理论上表明，反射RSS确实表明了液体的独特特性，可用于区分不同的液体。
+为了验证这一点，我们使用具有不同介电常数的液体进行了初步测量，并计算了平均RSS。如表1所示，我们列出了几种常见液体在室温下的相对介电常数[42]和测量的RSS值的平均值。从表中可以看出，具有较低介电常数的液体反射具有较低RSS的毫米波信号。它符合我们的反射模型，即液体的反射系数与介电常数呈负相关。特别是，我们利用反射模型从理论上预测了不同酒精浓度酒水的RSS值，如图4所示（由黑线表示）。理论值是通过将不同液体的相应介电常数放入我们的反射模型中获得的。总体趋势是，随着酒精浓度的增加，RSS会降低。我们注意到，酒精的介电常数远低于水（25.7[41]与76.7相比），因此当酒精含量增加时，液体的介电系数会下降。它符合我们的反射模型，即具有较低介电常数的液体反射具有较低RSS的毫米波信号，这证明了我们反射模型的有效性。
+2.2	挑战
+识别液体中微小的含量变化会给日常生活带来巨大的影响，这有助于确定液体中的酒精含量，监测牛奶的变质情况，甚至区分食用酒精和擦拭酒精。由于反射信号之间存在相当微小的差异，细粒液体识别的实现很困难。为了获得稳健的反射信号，现有的无线传感方法[5,6,37]提出固定容器的位置，并使用一个装有3000毫升以上测试液体的巨大容器。这限制了无线传感在日常生活中的普遍应用。另一方面，毫米波提供了周围物体的精确感知数据，并使实现更灵活的识别成为可能，从而打破了狭窄感应区域的限制。然而，毫米波识别受到位置干扰的严重影响。
+在日常生活中，即使容器被小心地重新定位，也不可避免地会发生非常小的位置变化。我们在图5（a）中展示了轻微的位置变化。重新定位中的细微位置变化是不可避免的，这增加了执行细粒度识别的难度。它限制了现有的材料识别方法[39,48,61]，它们只能进行粗粒度识别，例如区分液体和地毯。
+图 5 位置干扰图示。容器的重新定位通常会导致轻微的位置变化，即旋转或位移。这增加了识别具有微小接收信号强度（RSS）差异的相似液体的难度。
+为了更好地说明在位置干扰下进行细粒度识别的挑战，我们进行了实验，重复容器的重新定位100次，并记录了详细的信号变化。更具体地说，我们使用一个容量为400ml的塑料圆柱形杯子来代表日常生活中常见的容器。我们将350ml液体倒入容器中，并将容器放置在距离雷达40cm处。我们使用两种酒精含量存在细微差异的酒水作为测试液体，其ABV分别为55%和56%。图5（b）绘制了同一雷达上两个天线接收到的接收信号强度（RSS）值。在实验过程中，我们非常努力地小心地重新定位容器，以确保容器的位置与以前相似。但属于同一类别的样本之间仍然存在很大差异。如图5（b）所示，同一类别的RSS值差异幅度高达1.5dB，容易与其他液体混淆。从图5（b）中，我们还可以观察到相当多的样本被混淆在一起，这可以用红色和蓝色椭圆的重叠部分来说明。这表明它们很难区分，需要一种新的识别方法来进行细粒度识别。
+图 6 FG-LiquID的系统工作流程。首先用FFT处理感测到的粗信号的输入，并进一步裁剪以聚焦于峰值区域，该区域包含有高辨识度的细粒度信息。然后，我们使用多天线信号处理（MASP）来提取反射和精确的位置信息。最后，我们设计了一种新的神经网络RC-Net来进行细粒度的液体识别。除了从反射信息中提取反射特征外，RC-Net还根据精确的位置信息生成校准特征。它们进一步与自适应权重和谐融合，自适应权重是基于位置干扰程度的自动评估生成的。
+系统概述
+FG-LiquID专注于利用从多个天线感测到的毫米波信号进行鲁棒的细粒度液体识别。图6展示了FG-LiquID的工作流程。与应用所有感测信号的现有方法[39,48]不同，我们关注频谱中的峰值区域，该区域指示目标区域并包含用于细粒度识别的信息特征。
+然后，我们利用多天线的优点来获得精确的位置信息。它们与反射信息一起被输入RC-Net，以生成与材料相关的特征，用于预测细粒度类别。除了反射特征外，RC-Net还从位置信息中提取校准特征，进一步用于消除位置干扰。自适应融合模块学习评估位置干扰的程度，并根据位置干扰的影响和谐地融合提取的特征。
+具体来说，我们首先应用高通滤波器来去除低频噪声，从而消除环境噪声。然后，我们采用快速傅里叶变换（FFT）并裁剪频谱，以关注信息量最大的区域，即根据最大RSS值选择峰值区域。更具体地说，FG-LiquID将峰值区域的信号数据馈送到以下两个关键分量中：
+多天线信号处理模块。我们设计了一种新的处理方法MASP，用于多天线场景中的信号处理。一方面，我们计算每个天线中观测到的信号的RSS值。另一方面，我们进一步计算精确的位置信息，即
+利用接收天线之间的相位差。它为FG-LiquID提供了重要信息，使其能够察觉到轻微的位置变化，并进一步评估位置干扰的具体影响。它们与反射信息一起被馈送到RC-Net中以执行细粒度识别。
+材料分类模块。为了实现稳健的细粒度识别，我们进一步设计了一种名为RC-Net的新型神经网络。RC-Net由三个部分组成：校准特征提取，反射特征提取和自适应融合模块。RC-Net学习从MASP生成的精确位置信息中提取的校准特征。基于学习的提取在微小的位置变化和相应的干扰之间建立了复杂的映射关系。我们进一步考虑到，由于反射率不同，相同的位置变化可能会对不同的液体产生不同程度的干扰。因此，我们设计了一个自适应融合模块，根据不同的校准和反射特征选择不同的权重。利用精细的设计，RC-Net自动校准反射特征，并获得稳健的细粒度材料相关特征。最后，RC-Net利用材料相关特征预测测试液体的细粒度类别。
+多天线信号处理
+在本节中，我们首先给出了位置干扰如何影响每个天线信号的关键观察结果。然后，我们介绍了利用从多个天线接收到的信号的数据处理方法MASP的细节。
+位置干扰对多天线信号的影响
+图 7   不同接收天线中位置干扰引起的天线阵列和RSS值变化的图示。我们重复将一杯水重新定位100次，并记录相应的RSS值。𝑇𝑥 表示发射天线，以及𝑅𝑥 表示接收天线。如（b）所示，同一侧天线（即Rx1和Rx4、Rx2和Rx3）的冲击位置干扰高度相关。
+为了研究位置干扰对从多个天线获得的信号的影响，我们采用如图7（a）所示的毫米波雷达进行实验。我们将雷达的工作模式配置为一个Tx（发射天线）进行发射，四个Rx（接收天线）进行接收。在实验中，我们将一杯水在距离雷达0.4米处重新定位100次，并记录四个Rx的接收信号。图7（b）绘制了100次测量中RSS值的变化。关键的观察结果是，尽管由于位置干扰，RSS值在不同的测量时间会发生不同的变化，但对于同一侧的天线，即Rx1和Rx4、Rx2和Rx3，它们是高度相关的。我们进一步计算了Rx1和Rx4、Rx2和Rx3的皮尔逊相关系数，分别为0.8528和0.9880。这表明位置干扰对同侧天线的影响具有极高的相关性。
+图 8 AoA的说明以及RSS值与AoA之间的关系。我们收集了400个不同酒精含量的酒水样本。然后，我们利用Rx1和Rx2的信号数据来计算AoA，并在（b）和（c）中绘制AoA和RSS的值。如（a）所示，物体的位移增加了方位角AoA𝜃 , Rx1的接收信号的RSS值下降而Rx2的RSS值上升。
+我们认为主要原因是容器的位置变化通常发生在水平方向上。这会导致对放置在同一水平位置的同侧天线的方位角的增加而顺时针移动𝜃时, 从物体到Rx1和Rx4的距离将增加𝑑∗𝑠𝑖𝑛𝜃,而到Rx2和Rx3的距离将减小𝑑∗𝑠𝑖𝑛𝜃,𝑑表示物体和雷达之间的原始距离。由于RSS值与天线目标距离呈负相关，位置变化导致Rx1的RSS下降，而Rx2的RSS增加。
+为了验证我们的假设，我们利用从Rx1和Rx2接收到的信号计算方位角到达角（AoA）。AoA是指目标与雷达对向之间的角度，𝜃如图8（a）所示。它可以利用接收天线之间的相位差准确地表示细粒度的位置变化[54]。我们收集了四种不同酒精含量的酒水的100个样本作为测试液体。在实验过程中，我们重复容器的重新定位100次，其中最小的位置变化包括轻微的旋转和位移。图8（b）和图8（c）分别展示了Rx1和Rx2的计算方位角AoA和相应的RSS值。正如我们所料，当方位角AoA增加时，Rx1接收到的信号峰值的RSS值下降，而Rx2的RSS值增加。这一观察结果验证了我们的假设，并启发我们，精确的位置信息，如AoA，可能有助于解决位置干扰引起的RSS值的变化。如图8（c）所示，仅使用RSS信息很难区分酒精含量为53%和55%ABV的酒水，但可以通过AoA的额外信息来区分。
+利用这一观察结果，我们可以根据从两个相邻接收天线的相位差获得的精确位置信息（即AoA）来推断位置干扰的影响。我们的主要想法是校准接收信号并消除位置干扰，这将在第5节中进一步讨论。在这里，我们提出了MASP，这是一种处理多天线信号的新方法。除了反射信息外，MASP还提取了精确的位置信息，即到雷达的距离、方位角AoA和仰角AoA。在下一小节中，我们总结了MASP的详细过程。
+MASP的详细流程
+在本节中，我们首先描述了以目标区域为重点的预处理，然后我们展示了利用多天线的MASP特征提取方法的细节。
+图 9 四个接收天线获取的时域信号和FFT变换后的相应结果。
+预处理。与之前的使用所有感测信号进行识别的基于毫米波的材料识别器[39,48]不同，我们首先执行FFT将信号转换为频谱。然后，我们将峰值区域裁剪为目标区域以提取特征。关键点在于，目标特征聚集在频谱上的一个小区域中，即RSS值相当高的峰值区域。对于有区别的细粒度信息，我们需要仔细查看目标区域，这意味着要关注目标区域以获取更精细的信息。为了更好地理解，我们在图9中给出了一个图示，其中毫米波信号被距离雷达0.4米的一杯水反射。图9（a）显示了时域中的中频（IF）信号，而图9（b）显示了距离FFT变换后的变换数据。利用FMCW雷达的特性获得距离数据[22]。如图9（b）所示，0.4m至0.45m范围内的峰值表示检测到的物体存在。因此，峰值区域包含用于细粒度识别的判别特征。受[8]的启发，我们提出基于峰值区域提取材料相关特征。具体来说，我们选择连续𝑁个样本作为来自目标区域的数据，具有相当高的RSS值的2m范围内的样本。然后，我们采用多天线数据处理方法MASP来进一步处理这些数据并提取目标特征，包括反射和位置特征。
+多天线目标特征提取。在获得峰值区的多天线数据作为输入后，MASP进一步提取目标的反射和位置信息。具体来说，MASP提取RSS值𝑅将每个天线中峰值区的样本作为反射信息。然后，MASP利用毫米波雷达传感器中多个接收天线的优势来提取精确的位置信息，即到雷达的距离、方位角AoA和仰角AoA。
+我们可以得到方位角AoA 𝜃与Rx1和Rx2之间相位差Δ𝜙12的关系如下：
+𝜃 = 𝑠𝑖𝑛−1 ( 𝜆Δ𝜙12 )	(4)
+2𝜋𝐿12
+其中𝜆表示毫米波信号的波长，𝐿12表示Rx1和Rx2之间的间距长度。同样，我们可以得到仰角AoA 𝛽与Rx4和Rx3之间测量的相位差Δ𝜙34关系如下：
+𝛽 = 𝑠𝑖𝑛−1 ( 𝜆Δ𝜙43 )	(5)
+2𝜋𝐿43
+𝐿43表示Rx4和Rx3之间的间距长度。
+加上与雷达的距离𝑑以及反射信息𝑅,我们构建目标特征的输出向量如下：。 在这里，向量包含以下特征𝑁个从四个接收天线提取的峰值区样本。因此𝑓𝑡𝑎𝑟𝑔𝑒𝑡 形状为𝑁 × 4 × 4. 请注意，Rx1和Rx2的功能共享。
+图 10 RC-Net的体系结构。神经网络以MASP生成的目标特征作为输入，其中包含𝑁个来自4个天线的信号样本。输入向量被分为位置和反射信息，它们分别被传递到两个特征提取模块。然后通过计算相应的权重自适应地融合输出特征。RC-Net的输出分为𝑘个类别。网络单元上标记的数字表示全连接层的信道大小。注意重量𝑊在应用于通道乘法之前，扩展为特征的形状。
+方位角AoA的值𝜃相同, 且Rx1和Rx4的特征在矢量中共享相同的仰角AoA值𝛽。
+用RC-NET进行材料分类
+在本节中，我们将介绍如何对MASP生成的目标特征𝑓𝑡𝑎𝑟𝑔𝑒𝑡执行细粒度识别。当试图实现这一点时，会出现两个主要挑战：（i）提取决定细粒度类别的细粒度判别特征。（ii）消除聚集细粒度识别的位置干扰。
+在这里，我们提出了一种新的神经网络RC-Net来解决上述两个挑战，它可以自动学习提取细粒度的材料相关特征，并以协调的方式消除位置干扰。RC-Net侧重于提取峰值区域的特征，利用非线性变换的多层设计。它满足了我们从最小的信号差异中捕获细粒度特征的强大能力的要求。此外，为了消除位置干扰，RC-Net需要根据精确的位置信息推断出详细的影响。RC-Net通过两个新颖的组件实现了这一点：校准特征提取模块和自适应融合模块。校准模块以精确的位置信息为输入，采用多层设计生成校准特征，即位置干扰影响的估计。然后，自适应融合模块自动推断校准和反射特征的融合权重，并将其和谐融合，以获得鲁棒的材料相关特征。
+网络结构
+在图10中，我们展示了RC-Net的架构。RC-Net有三个组件：校准特征提取模块、反射特征提取模块和自适应融合模块。这里我们描述了RC-Net的工作流程。首先，我们将输入向量划分为位置信息, 以及反射信息。然后，我们分别提供位置信息𝑓𝑙𝑜𝑐 输入校准模块并提供反射信息𝑓𝑟𝑒𝑓 进入反射模块。在获得特征后，我们设计了一种新的自适应融合模块
+表2 特征提取模块的通道表2 特征提取模块的通道
+表2 特征提取模块的通道
+表2 特征提取模块的通道
+校准模块
+反射模块
+层号
+输入通道
+输出通道
+层号
+输入通道
+输出通道
+1.
+36
+32
+1.
+12
+16
+2.
+32
+64
+2.
+16
+64
+3.
+64
+128
+3.
+64
+128
+4.
+128
+256
+4.
+128
+256
+5.
+256
+256
+5.
+256
+256
+以融合这些特征。融合模块将根据这两种特征自适应地生成权重。最后，RC-Net输出相应的分数，表明属于每个类别的可能性。
+校准和反射特征提取模块。为了更好地专注于细粒度信号的区分，FG-LiquID在频谱的峰值区域选择了信息量最大的信号样本。样本数量表示为𝑁。考虑到目标对象可能具有大小不同的𝑁，应允许样本数量灵活选择。受PointNet[28]的启发，我们使用多层感知器（MLP）独立提取每个样本的特征，并将这些特征与最大池聚合以进行最终分类。具体来说，我们设计了一个5层MLP来满足提取特征的复杂性。在MLP的基本单元中，我们进一步将全连接（FC）层与非线性变换相结合，以增强微小信号区分的灵敏度。我们用一批归一化层[13]和ReLU激活层[20]实现了非线性变换。
+如图10所示，我们构建了具有类似结构的校准和反射特征提取模块。表2显示了每个模块中FC层信道的详细信息。具体来说，校准模块采取𝑓𝑙𝑜𝑐作为输入，其维度为𝑁 × 4 × 3. 它被压平到𝑁 ×12，然后输入神经网络。通过5层MLP的非线性变换，校准模块生成校准特征，即对位置干扰影响的估计。另一方面，反射模块学习生成细粒度反射特征，这扩大了最小信号区分，并包含用于细粒度识别的区分信息。最后，校准和反射特征提取模块输出相同大小的特征，这些特征将在以下模块中融合。
+自适应融合模块。考虑到不同情况下的校准幅度不同，我们的网络应该根据不同的特征值自动选择校准幅度。我们进一步设计了一种新的自适应融合模块，将校准特征作为材料相关特征生成。材料相关特征的计算𝐹𝑚 可以公式化如下：
+(6)
+其中𝐹𝑐表示校准特征，𝐹𝑟表示反射特征，𝑤表示自动生成的自适应权重，∗表示通道乘法。用于计算重量𝑤,我们使用基于学习的方法来提取权重相关的特征，这些特征表明了校准和反射特征的重要性。计算公式如下：
+(7)
+其中𝜓表示可学习的参数。具体来说，我们采用两个完全连接的层来提取权重相关的特征，如图10所示。两个FC层的信道号分别为64和1。请注意，这些参数在用于校准和反射特征的权重相关特征提取器中共享。这样，权重的值𝑤可以自适应地选择，以判断反射特征上的校准幅度。
+餐厅	教室	宿舍	会议室	餐厅	教室	宿舍	会议室 毫米波雷达感测信号塑料杯中的液体大厅毫米波雷达感测信号塑料杯中的液体大厅
+餐厅	教室
+宿舍	会议室
+餐厅	教室
+宿舍	会议室
+毫米波雷达
+感测
+信号
+塑料杯中的液体
+大厅
+毫米波雷达
+感测
+信号
+塑料杯中的液体
+大厅
+图 11 FG-LiquID的实验环境和设置
+最后，我们扩展权重𝑤，以达到与特征𝐹𝑐 and 𝐹𝑚相同的规模，再进行Hadamard乘积。
+训练详情
+我们采用softmax交叉熵损失[16]作为训练损失。给定输出向量和相应的真实数据标签, 损失函数公式为
+(8)
+其中𝑘表示分类的数量。
+我们使用Adam优化器训练RC-Net。初始学习率设置为0.005，权重衰减设置为10-5。我们每2个周期将学习率衰减0.8倍。我们实验的批量是480，总共训练300次。
+执行
+配置
+硬件。我们使用BGT60TR24[33]构建了FG-LiquID的原型，这是一种FMCW雷达，利用频率范围为57 GHz至64 GHz的毫米波无线电。如图7（a）所示，雷达有2个发射天线和4个接收天线。这两个发射机可以使用TDM（时分复用）技术以至少5dB的增益交替工作。我们将雷达工作模式设置为仅使用第一个Tx天线进行发射，使用4个Rx天线接收数据。我们将ADC采样率设置为2MHz，每个啁啾的采样数为256，每帧的啁啾数为1。啁啾持续时间为0.128ms，帧速率为每秒40帧。雷达的距离分辨率为2.15厘米，感应范围高达3.2米。我们通过USB将雷达与笔记本电脑连接，以获取原始信号数据。
+软件。我们使用官方Matlab接口与雷达交互，并使用Python脚本实现数据处理方法，即FFT和MASP。此外，我们使用Pytorch框架[1]构建RC-Net，这是神经网络最流行的框架之一。RC-Net的训练是在运行Ubuntu 16.0的计算机上完成的，该计算机具有2.5GHz的CPU和Tesla V100的GPU。300次的总训练时间仅需7分钟。RC-Net的模型大小仅为0.95 MB，参数为0.24 M，重量足够轻，在移动设备上部署的潜力很大。
+表3 作为测试目标的30种不同液体表3 作为测试目标的30种不同液体
+表3 作为测试目标的30种不同液体
+表3 作为测试目标的30种不同液体
+1.
+芬达
+2.
+牛奶
+3.
+脱脂牛奶
+4.
+百事可乐
+5.
+可口可乐
+6.
+雪碧
+7.
+啤酒
+8.
+水
+9
+苏打
+10
+矿泉水
+11
+红葡萄酒
+12
+醋
+13
+咖啡
+14
+花生油
+15
+玉米油
+16
+葵花籽油
+17
+橄榄油
+18
+大豆油
+19
+酒水（22%）
+20
+酒水（33%）
+21
+酒水（38%）
+22
+酒水（43%）
+23
+酒水（52%）
+24
+酒水（53%）
+25
+酒水（55%）
+26
+酒水（56%）
+27
+酒水（60%）
+28
+酒水（62%）
+29
+酒水（68%）
+30
+酒水（75%）
+实验环境
+根据LiquID[42]，我们在五个具有不同多路径效应的室内环境中进行了实验，即空大厅、餐厅、宿舍、会议室和教室。空旷的大厅代表了低多径效应的环境，而其他四个环境则代表了多径效应丰富的环境，甚至受到人类活动的干扰。图11展示了我们系统中的实验环境和设置。在我们的实验中，我们使用塑料圆柱形杯子作为容器。它的高度为15cm，直径为6cm，代表了日常生活中常见的容器。考虑到容器的大小，参数𝑁在第5.1.1节中的值设置为3。它表示约6.3cm的目标区域，足以覆盖容器的范围。
+评估
+我们进行了一系列实验来评估FG-LiquID的性能。首先，我们用30种不同的液体建立了一个细粒度液体识别的基准，并在基准上评估了FG-LiquID。然后，我们验证了FG-LiquID在五种不同场景、不同距离和不同材料容器中的性能。接下来，我们进行了微观基准实验，以验证MASP和RC-Net的有效性。最后，我们进行了两个有趣的案例研究，以展示FG-LiquID在现实生活中的应用。
+数据集
+如表3所示，我们选择了30种不同的液体作为基准，并评估了FG-LiquID的细粒度分类性能。所有液体都是从超市购买，包括酒精含量不同的酒类。按照RadarCat[48]的程序，我们每天两次收集30种不同液体的数据样本，持续五天。对于每种液体，我们将350毫升倒入容器中，并将其放置在距离雷达40厘米的位置。在每个环节中，我们重复放置十次，并进行轻微和随机的位移和方向。每次重新定位时，位移范围在-3cm至3cm之间，方向角在-15度至15度之间。每次重新定位后，我们打开毫米波雷达10秒作为预热，然后记录4个接收天线接收到的信号。所有液体的温度都在室温26◦C和29◦C.我们总共在一个空大厅的环境中收集了3000个数据样本。该数据集为每种液体类别提供了100个样本。我们使用5倍交叉验证对基准进行评估。这意味着我们将数据集平均随机分为五个子集，每次用其中一个子集作为测试集进行五次实验。精度结果由5个结果的平均值计算得出。
+系统级评估
+7.2.1总体性能。首先，我们根据平均RSS值对液体类别进行排序和编号。液体类别如表3所示。请注意，我们在排名中将不同酒精含量的酒水归为同一类别，并在最后将它们放在一起进行明确比较。然后，
+图 12 FG-LiquID对30种液体的识别性能
+我们通过5倍交叉验证来评估FG-LiquID的性能。图12显示了用于识别的30种测试液体的混淆矩阵。FG- LiquID在30种液体中实现97%的平均精度。重要的是，FG-LiquID可以准确区分类似的液体，包括ABV为55%和56%的酒精、可口可乐、百事可乐、葵花籽油和大豆油。从图中，我们可以观察到混淆样本通常分布在附近的网格中，这主要是由于附近类别的RSS值的相似性。对于例如，6%的可口可乐样品被错误地认为是百事可乐，而9%的雪碧样品被认为是可口可乐。这主要是由于二者的液体性质相当相似，这使得区分更具挑战性。我们还试图识别不同品牌的相同产品，以验证其通用性。我们额外收取200个来自两个不同于培训集的品牌的牛奶样本。FG-LiquID达到99%的精度，验证了该方法的有效性。
+我们重新实施并与最先进的方法进行比较，即RadarCat[48]和OSL[39]。RadarCat利用时域中频信号和一些人工特征作为输入，例如信号的绝对值和平均值。RadarCat进一步选择随机森林作为分类器，平均准确率为88.6%。与RadarCat相比，FG-LiquID的精度提高了8.4%，因为FG-Liqued聚焦于目标区域，并进一步消除位置干扰以提取判别特征。而OSL[39]使用距离AoA映射格式的数据，并使用2D卷积神经网络来提取不同范围和角度的特征。距离AoA地图的格式缺乏细粒度差异的表示能力，这是为了更加专注于对象之间的粗略区分，例如区分瓷砖和液体的材质。因此，它不适用于细粒度液体的识别。如图13所示，FG-LiquID的精度比OSL高13.2%。改进的主要原因是FG-LiquID对细粒度信息的精心使用。
+为了进一步与最先进的神经网络进行比较，我们重新实现了两个最先进的CNN，ResNet[11]和PointNet[28]。图13展示了数据集的总体精度，我们进一步报告了它们在识别具有类似酒精含量的酒水方面的性能，即图14中的52%、53%、55%和56%ABV。它们的总体准确率为92.7%和93.8%，而它们的细粒度识别性能比FG-LiquID显著提高。我们的方法在53%的酒和55%的酒上达到11.5%的精度。这主要是由于RC-Net的精心设计，该网络利用精确的位置信息来校准反射特征，并获得更准确的材料相关特征。
+图 13 对不同酒精含量液体识别的准确率图 13 对不同酒精含量液体识别的准确率图 14 总体表现比较图 14 总体表现比较图 15五种室内环境表现图 15五种室内环境表现
+图 13 对不同酒精含量液体识别的准确率
+图 13 对不同酒精含量液体识别的准确率
+图 14 总体表现比较
+图 14 总体表现比较
+图 15五种室内环境表现
+图 15五种室内环境表现
+图 16 收集了不同环境的52%（蓝色）和53%（黄色）酒水特征的可视化。图 16 收集了不同环境的52%（蓝色）和53%（黄色）酒水特征的可视化。
+图 16 收集了不同环境的52%（蓝色）和53%（黄色）酒水特征的可视化。
+图 16 收集了不同环境的52%（蓝色）和53%（黄色）酒水特征的可视化。
+图 17 在不同数量环境中收集训练数据，得到的未知环境中的性能。图 17 在不同数量环境中收集训练数据，得到的未知环境中的性能。
+图 17 在不同数量环境中收集训练数据，得到的未知环境中的性能。
+图 17 在不同数量环境中收集训练数据，得到的未知环境中的性能。
+7.2.2环境影响。我们在其他四个室内环境中重复实验，即餐厅、宿舍、会议室和教室。宿舍和会议室代表了由静态物体引起的多路径效应的环境，而餐厅和教室代表了由人类活动引起的丰富多路径效应的环境。作为上述实验设置，在每个环境中，我们收集了表3所示的每个类别的20个样本。我们总共构建了一个新的数据集，其中包含在5个环境中收集的3000个样本。然后，我们用5倍交叉验证训练一个模型，并在5个不同环境的测试集上对其进行测试。图15显示了不同环境下的精度比较。餐厅、宿舍、会议室、教室和大厅（用E1、E2、E3、E4、E5表示）的平均准确率分别为95.0%、96.0%、94.3%、95.4%和97.0%。实验结果验证了我们系统的鲁棒性。鲁棒性的原因在于FG-LiquID专注于目标特征，消除了周围物体的干扰。此外，第5节中描述的校准机制有助于FG-LiquID获得更稳健的特征。因此，FG-LiquID可以在不同的环境中进行稳健和准确的识别。
+为了更好地理解在不同环境中收集的数据的差异，我们在图16中展示了52%和53%ABV的酒水的特征的可视化。图16中x轴和y轴所示的二维特征是通过应用t-分布式随机邻居嵌入（t-SNE）算法提取的，这是一种用于高维数据降维的技术。它可以在没有监督的情况下自动将高维数据嵌入二维空间[4]，类似的数据样本将聚集在一起。我们通过向t-SNE提供RC-Net提取的材料相关特征作为输入来提取二维特征，这些特征实际上是在预测阶段生成的256维特征。
+图 18 物体和雷达之间不同距离的性能图 18 物体和雷达之间不同距离的性能
+图 18 物体和雷达之间不同距离的性能
+图 18 物体和雷达之间不同距离的性能
+图 19 识别不同材料容器中的油。“玻璃1”和“玻璃2”分别表示薄玻璃和厚玻璃图 19 识别不同材料容器中的油。“玻璃1”和“玻璃2”分别表示薄玻璃和厚玻璃图 20 识别不同材料容器中的液体图 20 识别不同材料容器中的液体
+图 19 识别不同材料容器中的油。“玻璃1”和“玻璃2”分别表示薄玻璃和厚玻璃
+图 19 识别不同材料容器中的油。“玻璃1”和“玻璃2”分别表示薄玻璃和厚玻璃
+图 20 识别不同材料容器中的液体
+图 20 识别不同材料容器中的液体
+t-SNE算法使用“困惑度”参数来选择最近邻的数量。困惑度较大的模型将更加关注全局信息。在图16中，我们给出了困惑度为5和45的两个结果，分别分析了数据的内部类别和类别间差异。图16的左半部分显示，由于不同环境噪声的影响，同一类别的液体可能具有不同的特征。然而，属于不同类别的液体仍然可以清楚地分开。如图16右侧所示，两种极为相似的液体（液体52%和53%ABV的液体）的数据样本分别聚集在左下角和右上角。这表明我们的模型能够在不同的环境中进行液体识别。
+我们进一步评估了FG-LiquID在未知环境中的性能，即在未包含在训练集中的环境中进行测试。我们分别使用从不同数量的环境中收集的数据作为训练集，并用另一个环境的数据测试性能。例如，我们分别利用{E1}、{E1、E2}、{E2、E3}、{E1,E2、E3、E4}的数据来训练模型，并用{E5}的数据验证性能。将五个环境逐一用作测试集，以计算平均精度。如图17所示，由于过拟合，一个训练环境的总体准确率仅为65.63%。然而，可以通过更多的培训环境来解决这个问题。当训练集中包含2、3、4个环境时，FG-LiquID的准确率分别为80.2%、84.5%和87.5%。这表明，当我们的模型使用多个环境的数据进行训练时，它在未知环境中具有巨大的潜力，并且可以用从更多环境中收集的数据进行更广泛的推广。
+我们还在未知环境中测试PointNet和ResNet。结果如图17所示。它们还存在仅在一个环境中收集的训练数据的过拟合问题，当在训练中使用更多环境的数据时，它们的表现会更好。这些结果表明了机器学习方法的共同特征，只要训练集包含来自多个环境的数据，机器学习方法就可以在未知环境中有效。
+7.2.3雷达目标距离的影响。为了验证目标和雷达之间的距离对识别性能的影响，我们通过将容器放置在不同的距离进行了一系列实验。我们使用ABV为52%和53%的酒水作为测试液体。在实验中，我们将装有测试液体的容器放置在五个不同的距离，即0.4m、0.8m、1.2m、1.8m和2.0m。在每个距离，我们为每个类别收集40个样本。总共收集了400个样本并融合以构建数据集。然后，我们训练一个模型，并在不同距离的测试集上通过5倍交叉验证对其进行评估。
+图18显示了不同距离下测试液体的识别精度。我们有以下观察结果：（i）FG-LiquID在1.2m范围内的三个不同距离上实现了良好的识别性能，平均准确率为96%。它验证了FG-LiquID能够在不同距离下进行稳健的细粒液体识别。得益于FG-LiquID对RC-Net设计引起的位置变化的认识
+图 21 厚玻璃容器中油的可视化图 21 厚玻璃容器中油的可视化
+图 21 厚玻璃容器中油的可视化
+图 21 厚玻璃容器中油的可视化
+图 22 MASP对识别性能的影响图 22 MASP对识别性能的影响
+图 22 MASP对识别性能的影响
+图 22 MASP对识别性能的影响
+如第5节所述。（ii）在1.2m至2.0m的范围内，FG-LiquID的性能下降到平均精度86.5%。主要原因是距离越长，信号衰减越严重，使得目标特征与环境噪声相比不那么明显。可以使用发射功率更高的雷达来解决这个问题。在未来的工作中，我们将尝试与其他毫米波雷达一起扩大FG-LiquID的有效探测范围。
+7.2.4容器材料的影响。我们在不同材料制成的容器中进行实验，以评估FG-LiquID的性能。首先，我们在一个与塑料容器尺寸相似且由厚玻璃制成的圆柱形容器中，用四种类似的液体（即52%、53%、55%和56%ABV）验证了FG-LiquID的性能。我们采用与上述实验设置相同的液体体积和距离，并用新容器中的样本训练新模型。如图19所示，在由厚玻璃制成的容器中，我们的系统可以准确地区分不同的液体，平均准确率为91%。此外，我们使用FG-LiquID来区分不同材料容器中的花生油和豆油，即塑料、薄玻璃和厚玻璃。我们用每个容器分别收集了200个样本（100个花生油样本和100个豆油样本），并将其分为训练集（80%）和测试集（20%）。我们首先为每个容器训练三个模型，然后为所有三个容器训练一个额外的模型。如图20所示，我们展示了识别不同油的结果。对于每个容器，FG-LiquID的准确率分别为100%、97.5%和100%。以三个容器的训练样本为训练集，FG-LiquID可以清楚地区分所有三个容器中的不同油，平均准确率为99.2%。这表明我们的系统可以很好地与日常生活中广泛应用的不同容器配合使用。为了更好地理解厚玻璃中花生油和豆油之间的差异，我们展示了应用t-SNE算法生成的油特征的可视化。如图21所示，两种不同油品的样品聚集在两个角落，类间差异明显。这表明FG-LiquID可以精确地区分厚玻璃容器中两种相似液体。
+微观基准实验
+在本小节中，我们进行了微观基准实验，以验证MASP和RC-Net的有效性。以下实验均在第7.1节所述的30种基准上进行。在每个实验中，我们训练一个经过相应修改的新模型，并用5倍交叉验证对其进行评估。
+7.3.1 MASP和RC-Net对识别的影响。我们进行了以下实验来验证MASP对识别性能的影响，其中我们分别使用原始时域中频数据和MASP生成的数据作为输入。然后，我们利用不同的机器学习方法进行识别，并与RC-Net进行比较。除了RC-Net，我们还分别使用了支持向量机（SVM）、随机森林（RF）和
+图 23 多天线数据对识别性能的影响图 23 多天线数据对识别性能的影响
+图 23 多天线数据对识别性能的影响
+图 23 多天线数据对识别性能的影响
+图 24 对于以下二组的识别精度新鲜牛奶和变质牛奶使用酒精和擦拭酒精图 24 对于以下二组的识别精度新鲜牛奶和变质牛奶使用酒精和擦拭酒精图 25 RC-Net中不同模块的性能图 25 RC-Net中不同模块的性能
+图 24 对于以下二组的识别精度
+新鲜牛奶和变质牛奶
+使用酒精和擦拭酒精
+图 24 对于以下二组的识别精度
+新鲜牛奶和变质牛奶
+使用酒精和擦拭酒精
+图 25 RC-Net中不同模块的性能
+图 25 RC-Net中不同模块的性能
+K-Nearest Neighbor（KNN）作为识别方法。在对原始中频数据进行RC-Net识别时，我们分别使用整个时域信号数据作为两个特征提取模块的输入。如图22所示，如果没有MASP，RC-Net的准确率从97%下降到86.9%。这主要是由于缺乏对目标区域的关注和缺乏代表性的数据格式，进而加剧了位置干扰。与使用原始数据的性能相比，当使用MASP生成的数据作为输入时，其他方法的识别精度提高了6%至8%。这验证了MASP的有效性，提高了所有识别方法的性能。其中的主要原因是MASP有助于专注于区分细粒度信息，并提供有用的精确位置信息，帮助识别器察觉到微小的位置变化。
+我们比较了RC-Net与不同机器学习方法（即SVM、RF和KNN）的性能。如图22所示，使用MASP生成的数据作为输入，RC-Net的表现优于其他方法，具有显著的优势，即5%、5.5%和5.2%。它验证了RC-Net的有效性，该网络自动校准特征以消除位置干扰，并获得更精确的细粒度特征。
+7.3.2验证MASP的详细设计。在这里，我们验证了MASP详细设计的有效性。MASP由于两个关键点而提高了识别精度：（i）它利用了多天线数据；（ii）它提取精确的位置信息。我们进行了实验，分别验证了两个关键点的有效性。图23展示了实验结果。
+首先，我们研究了多天线数据的使用对识别性能的影响。如图23所示，与使用所有天线相比，使用单天线的时域中频信号作为输入会导致精度下降9.6%。此外，我们比较了应用范围FFT变换提取反射信息（即RSS值）作为输入后的性能。与使用单个天线的反射信息作为输入相比，多天线的利用率提高了6.4%。上述改进验证了多天线数据的重要作用，它还提供了交叉天线方向图，有助于感知微小的位置变化。
+接下来，我们将探讨精确位置信息的影响。除了单天线的反射信息外，我们还添加了用相邻天线计算的超精确位置信息，这使得精度提高了7.2%，类似于使用多天线反射信息的改进。它验证了精确位置的有效性，可以单独应用，以帮助识别器获得精确的材料相关特征。
+从图23可以看出，MASP的两个关键点在单独使用时都是有效的，FG-LiquID在这两个方面都达到了最佳性能。这些实验结果有助于我们探索MASP详细设计的有效性，这表明了多天线数据和精确位置信息的重要作用。
+7.3.3验证RC-Net的详细设计。我们进一步验证了RC-Net中不同模块的影响。我们只使用反射特征提取模块来识别液体，准确率达到92%。然后，我们使用反射和校准特征提取模块来提取特征，并简单地使用通道相加来融合它们。准确率达到94%。如图24所示，我们绘制了仅使用反射模块（Re）、反射和校准模块（Re+Ca）以及自适应融合模块（Re+Ca+AF）的结果。实验结果验证了RC网各组成部分的有效性。
+案例研究
+在本节中，我们进行了两个日常生活中常见的有趣案例研究：（i）我们应用FG-LiquID来检测牛奶是否变质；（ii）我们利用FG-LiquID来区分ABV均为75%的摩擦酒精或食用酒精。这两个案例研究展示了未来各种应用中的典型例子，这表明FG-LiquID在确保饮料安全方面具有巨大的应用潜力。
+7.4.1案例一：新鲜牛奶还是变质牛奶？牛奶变质很难准确测量[24]。许多化学传感器和生物传感器需要额外的富集，需要几个小时来分析含量变化[27]。最近，许多研究人员[3,30]试图利用无线无源传感器来监测牛奶的变质情况，这需要将牛奶放置在短距离内，即5cm。太短的工作距离限制了它们在许多场景中的应用，例如在需要更大感知范围的超市中。FG-LiquID具有超过1.2m的大传感范围，非常有可能成为监测牛奶腐败的优秀候选者。
+我们进行了实验，以验证FG-LiquID以非接触方式区分新鲜牛奶和变质牛奶的可行性。在这里，我们训练了一个新的RC-Net模型来进行区分新鲜牛奶和变质牛奶的两类分类。在实验中，我们将350毫升新鲜牛奶倒入容器中，并将其放置在距离雷达40厘米的地方。然后，我们将牛奶暴露在温度为28℃的空气中24小时。请注意，牛奶的早期变质早在室温下24至40小时就开始了[3]。因此，只要FG-LiquID能够区分24小时暴露的牛奶，就足以确保饮用牛奶的安全。
+我们在过期前后为每个类别收集100个样本来构建数据集。然后我们进行5倍交叉验证，每次选择80%作为训练集，20%作为测试集。图25（a）绘制了区分新鲜牛奶和变质牛奶的混淆矩阵。FG-LiquID具有出色的性能，可以100%准确地识别变质牛奶。这证实了FG-LiquID足够敏感，可以感知牛奶质量，这意味着FG-LiquID可能是食品质量监测的有前景的候选者。
+7.4.2案例二：擦拭酒精还是食用酒精？擦拭酒精用于消毒，其添加剂和杂质比食用酒精多[15]。意外摄入擦拭酒精，通常被误认为是食用酒精，可能对人体健康有害[50]。由于它们具有极其相似的特征，因此区分酒精含量相同的它们非常具有挑战性。在这里，我们通过使用擦拭酒精和食用酒精作为酒精含量相同的测试液体，即75%ABV，来测试FG-LiquID在细粒液体识别中的局限性。作为上述实验设置，我们训练了一个新的RC-Net模型来执行两类分类。在实验中，我们还为倒入40cm外塑料杯中的每种酒精收集了100个样本。然后，我们用上述5倍交叉验证来评估FG-LiquID。
+如图25（b）所示，我们绘制了区分摩擦和食用酒精的混淆矩阵。FG-LiquID的平均准确率为99%，这表明FG-LiquID可以精确地区分这两种极其相似的液体。具体来说，擦拭酒精的识别准确率为98%，这意味着FG-LiquID可用于通知酒精不可食用的警告信息。
+图 26 识别多个目标的可行性。我们将三个液体目标放置在不同的距离：40cm、60cm和80cm。然后我们逐渐去除目标3和目标1，并记录反射信号。目标2反射的信号的RSS值变化非常小，这验证了忽略其他目标识别目标2的可行性。图 26 识别多个目标的可行性。我们将三个液体目标放置在不同的距离：40cm、60cm和80cm。然后我们逐渐去除目标3和目标1，并记录反射信号。目标2反射的信号的RSS值变化非常小，这验证了忽略其他目标识别目标2的可行性。
+图 26 识别多个目标的可行性。我们将三个液体目标放置在不同的距离：40cm、60cm和80cm。然后我们逐渐去除目标3和目标1，并记录反射信号。目标2反射的信号的RSS值变化非常小，这验证了忽略其他目标识别目标2的可行性。
+图 26 识别多个目标的可行性。我们将三个液体目标放置在不同的距离：40cm、60cm和80cm。然后我们逐渐去除目标3和目标1，并记录反射信号。目标2反射的信号的RSS值变化非常小，这验证了忽略其他目标识别目标2的可行性。
+讨论和今后的工作
+在本节中，我们首先证明了FG-LiquID在同时识别多个目标方面的可行性。然后，我们讨论了我们的系统在未来工作中可以进一步改进的三个方面。
+同时识别多个目标的可行性
+由于FG-LiquID的感知范围较大，它可以同时感知多个目标。特别是，我们进行了一系列实验来验证同时识别多个目标的可行性。如图26（a）所示，我们将三个容器以不同的角度和距离放置在雷达前方。目标与雷达之间的距离分别为40cm、60cm和80cm。如图26（b）中的红线所示，我们可以清楚地观察到RSS范围图中的三个峰值。然后我们逐渐删除目标3和目标1，以监视目标2的RSS变化。图26（b）中的黑线和蓝线分别表示在两个物体和一个物体的场景中感测到的信号，从中我们观察到目标2在0.6m范围内反射的RSS值变化很小。该观察证实，目标2的反射信号几乎不受周围物体的影响。这意味着FG-LiquID可以在多目标场景中获得鲁棒特征。
+我们进一步进行了定量分析，以评估识别目标2材料的可行性。我们分别将三种350毫升的液体倒入目标2的容器中，即33%ABV的水和56%ABV的液体。请注意，我们只更改了目标2的液体类别，并在实验中保持目标1和目标3的相同含量（350ml水）。然后，我们在三种情况下重复实验：同时放置三个目标，放置目标2和目标1，只放置目标2。图26（c）绘制了上述三种情况下目标2反射的三种液体信号的RSS值。我们可以清楚地观察到，去除其他目标对目标2反射的信号影响很小，我们可以很容易地区分不同的液体类别，而不受其他目标的影响。这些观察结果验证了我们的系统识别多个目标的可行性。我们将进一步探索如何使用FG-LiquID实现多个目标的细粒度识别，这将留给未来的工作。
+识别随机放置的物体
+由于毫米波的波长相当短，感测到的毫米波信号受到最小多径效应的严重影响[61]，并且很难在未知情况下分析衍射模型[52]。目前，我们已经验证了FG-LiquID在不同场景下的预设位置运行良好，我们收集了
+数据作为训练集的一部分。然而，由于缺乏训练数据，FG-LiquID无法识别随机放置的物体。为了解决这个问题，需要收集大量数据，以测量放置在不同角度和距离的目标的反射信号。我们计划在未来的工作中更加努力地完成大量数据收集，包括更多的实际场景，并探索更多关于构建衍射模型的方法。
+识别移动目标
+在许多情况下，例如机场或公交车站，行人携带的行李箱不是静止的。使用移动的容器进行液体识别更具挑战性，因为移动会导致反射信号的大幅变化，这些变化可能会压倒从目标液体反射的信号。我们计划通过消除运动的影响来解决这个问题。特别是，必须考虑多普勒效应。在未来的工作中，我们计划用一个额外的模块来扩展FG-LiquID的模型，该模块将移动速度、相位变化和移动方向作为输入数据，并估计移动对信号的影响，从而校准接收到的信号。
+识别不同的容器
+容器规格。目前，FG-LiquID对容器规格有几个要求。首先，为了对随机旋转进行鲁棒识别，容器形状应规则对称，以确保反射表面相似。圆柱形容器是我们系统的最佳选择。其次，当使用金属容器时，由于穿透容器时信号衰减严重，FG-LiquID的性能会下降。这使得反射信号中相似液体的最小差异更难区分。
+跨容器识别。我们分别用塑料和玻璃容器验证了FG-LiquID的性能。但是，当我们将容器更改为未知容器时，我们需要使用新容器收集另一组数据。由于不同容器的复杂波传播模型，消除对特定容器的这种依赖仍然非常具有挑战性。在未来的工作中，我们希望实现跨容器识别，使我们的系统对日常使用更加稳健。
+相关工作
+尽管最近许多研究都致力于使用无线信号进行材料识别，但在日常生活中构建一个灵活方便的细粒度液体识别鲁棒系统仍然是一项具有挑战性的任务。现有的方法可分为两类：使用专用设备的识别方法和依赖广泛普遍的无线信号的方法。
+材料识别
+常规方法。传统上，材料识别依赖于昂贵的专用仪器来提供精确的预测[29,31,34,35]。分析了不同频谱频率下材料的吸收和发射特性，以识别材料。在化学传感领域，研究人员使用基于频谱学的检测技术来检测体积小于60nL的水溶液中的爆炸物[35]。它使用光纤作为传感器浸入水溶液中收集信号，并进一步利用频谱仪分析频谱信息。最近，一些研究人员[29]提出利用光声效应识别液体。这种方法需要利用不同频率的光来照亮液体，并使用频谱信息来区分不同的材料。考虑到高成本和昂贵的仪器，这些基于频谱学的方法不适合日常生活中广泛普遍的应用。
+表4 材料识别方法与无线信号的比较。
+方法
+无线信号
+安装需求
+容器
+识别目标
+LiquID[5]
+WiMi[6]
+IntuWition[53]
+TagScan[37]
+TagTag[42]
+RF-EATS[10]
+RadarCat[48]
+RSA[61]
+OSL[39]
+mSense[40]
+UWB
+WiFi WiFi RFID RFID RFID
+mmWave
+mmWave
+mmWave
+mmWave
+特定区域
+特定区域
+便携式
+特定区域
+仪器
+便携式
+便携式
+便携式
+便携式
+便携式
+2700ml
+3700ml
+N/A
+9000ml5500ml
+N/A
+N/A
+N/A
+N/A
+N/A
+33种液体
+10种液体
+5种类型（如铜、铝）
+6种固体，10种液体
+7种固体，16种液体
+7个液体组（如假药/真品）
+26个对象（如橡皮擦、海绵）
+39个对象（如桌面、键盘）
+4种类型（地毯、瓷砖、液体、层压板）
+5种类型，21个对象（例如书籍、石膏板）
+Ours
+mmWave
+便携式
+400ml
+30种极为相似的液体
+移动和广泛普遍的计算方法。CapCam[49]建议利用智能手机的手电筒和摄像头来识别液体。这种基于视觉的方法有一些局限性：它要求液体暴露在外且可见，并引发了隐私威胁。由于非侵入性和不可见材料识别的可行性，近来已经做出了大量努力来探索基于无线信号的解决方案，如RFID[10,37,42]、UWB[5]、Wi-Fi[6,53]和mmWave[39,40,48,61]。我们在表4中总结了它们的差异。根据穿透或反射信号的利用情况，它们可以分为两组。
+基于穿透信号的方法需要将多个设备放置在目标的两侧，并分析穿透信号的变化，如LiquID[5]、WiMi[6]和TagScan[37]。LiquID[5]通过一个尺寸为38cm×36cm×2cm的大型专用充液容器发射UWB信号。WiMi[6]在2700ml烧杯的每侧设置两个设备，并利用穿透WI-Fi信号的变化来区分10种液体。TagScan[37]将RFID标签附着在9000ml的杯子上，该杯子直接放置在天线上并与天线接触。这些基于穿透信号的方法存在设置繁琐的问题，其感知区域仅限于特定的小区域。笨重的容器也阻碍了日常生活中广泛普遍的应用的发展。近来，人们努力探索反射信号的解决方案，这使得设置更加灵活和便携。Tagtag[42]建议将读取器移动到第二个位置，然后在两个位置进行读取，以消除读取器-标签距离的影响。虽然标签可以更灵活地放置容器，但移动的要求（使用机器人携带读取器和天线）使标签的使用变得不便。除了两次测量和贴标签的不便外，Tagtag还需要一个笨重的圆柱形容器（5500ml，比我们的大13倍）和大量的测试液体（3000ml，是我们的10倍）。这限制了TagTag在现实生活中的普遍应用。RF-EATS[10]通过在瓶子表面贴上RFID标签来识别瓶子里的真伪液体食品。利用RFID在近场（20cm以内）的反射信号，对7对液体的识别精度达到90%。由于双频激励装置的限制，RF-EATS也存在感知范围短和设备笨重的问题。IntuWition[53]提出利用反射的Wi-Fi信号来区分五种不同的材料。它利用4张Wi-Fi卡（三张作为接收天线，一张作为传输天线）来识别室内外0.42米外的材料空间。它只实现粗粒度识别，只适用于大目标（3'×3'）。
+与Wi-Fi的长天线和RF-EATS中使用的笨重设备相比，轻便紧凑的毫米波雷达在广泛普遍的应用中更具吸引力。一些研究人员探索了基于毫米波识别不同材料和形状物体的可行性。RSA[61]根据60GHz毫米波的反射损耗预测了39个候选对象中的前3个对象类别。RadarCat[48]利用60GHz毫米波雷达触摸和识别26个日常物体。OSL[39]进一步确定了相同的目标
+形状，但属于4种不同的材料，即地毯、瓷砖、液体和层压板。OSL侧重于粗粒识别，将不同类型的液体视为同一类别。最近的研究mSense[40]提出重复使用60GHz网络芯片组，并在20厘米的距离内区分21种日常物品和5种材料，即木材、塑料、陶瓷、水和铝。与现有方法不同，我们提出FG-LiquID来实现更细粒度的材料识别，即区分液体特性的最小差异，如52%和53%的ABV。它侧重于小但信息丰富的目标区域，以提取判别特征，并通过利用多天线数据校准信号来解决位置干扰问题，从而消除不利影响。通过这种方式，FG-LiquID可以作为灵活、准确和鲁棒的细粒液体识别的良好候选解决方案。
+基于毫米波无线电的传感
+随着5G技术的快速发展[25,43,59]，5G毫米波无线信号引起了广泛关注[7,9,55,56]。毫米波的短波长和高方向性导致对周围环境的精确感知。因此，毫米波传感具有大量广泛普遍的应用，包括成像[60,61]、环境测绘[23,57]、人体跟踪[2,51]、人体活动识别[18,32]和步态识别[14,26,45]。毫米波也用于识别最小的运动，如手势识别[21,38]和生命体征监测[36,46,47]。这些研究验证了毫米波细粒度无线传感的可能性。
+用于细粒度识别的神经网络
+依靠其强大的特征表示能力[12,58]，神经网络在视觉识别方面取得了巨大的成功。例如，ResNet[11]在图像分类方面的表现优于人类水平，PointNet[28]在三维点云分类方面的准确率达到89.2%。近来，越来越多的研究将神经网络扩展到细粒度识别，例如区分不同种类的鸟类[8]、汽车[44]和狗[17]。特别是，RA-CNN[8]提出递归地关注包含细粒度信息的区域，并将其放大以在多个尺度上提取丰富的特征。这些工作验证了神经网络在细粒度识别领域的巨大潜力。最近基于毫米波的材料识别工作也采用了机器学习方法。RadarCat[48]应用SVM和随机森林作为分类器。它们只适用于少数镜头学习，缺乏学习复杂非线性关系的能力，特别是在多环境应用中。OSL[39]专注于解决材料识别中的大类内变化。它使用一次学习来处理这个问题，使用孪生神经网络，忽略了小的类内差异。它不适合我们需要关注类似液体之间微小差异的细粒度任务。
+结论
+本文提出了FG-LiquID，它利用60GHz FMCW毫米波雷达实现了鲁棒的细粒度液体识别。FG-LiquID专注于包含细粒度信息的目标区域，以提取判别特征。FG-LiquID采用定制设计的神经网络来自动消除容器微小位移带来的不利影响，从而实现稳健的液体识别。我们的评估验证了FG-LiquID在30种不同液体的基准中的性能改进，平均准确率为97%。此外，它可以成功区分极其相似的液体，如酒精浓度差仅为1%ABV的酒水、新鲜和变质的牛奶、擦拭和食用酒精。我们相信FG-LiquID可能是日常生活中细粒液体识别的有前景的候选者，具有广泛的应用。
+致谢
+该研究得到了国家自然科学基金61921003号创新研究群体基金（61720106007和61772084）、111项目（B18008）、青年拔尖人才支持计划和北京邮电大学优秀博士生基金（CX2021201）的部分资助。Anfu Zhou和Huadong Ma是通讯作者。
+参考文献
+[1] 2021. Pytorch. https://pytorch.org/.
+[2] Fadel Adib, Zachary Kabelac, Dina Katabi, and Robert C. Miller. 2014. 3D Tracking via Body Radio Reflections. In Proceedings of the 11th USENIX Symposium on Networked Systems Design and Implementation, NSDI 2014, Seattle, WA, USA, April 2-4, 2014. 317–329.
+[3] S. Bhadra, D. J. Thomson, and G. E. Bridges. 2012. A wireless passive pH sensor for real-time in vivo milk quality monitoring. In SENSORS, 2012 IEEE. 1–4.
+[4] Binu Melit Devassy, Sony George, and Peter Nussbaum. 2020. Unsupervised Clustering of Hyperspectral Paper Data Using t-SNE. J. Imaging 6, 5 (2020), 29.
+[5] Ashutosh Dhekne, Mahanth Gowda, Yixuan Zhao, Haitham Hassanieh, and Romit Roy Choudhury. 2018. LiquID: A Wireless Liquid IDentifier. In Proceedings of the 16th Annual International Conference on Mobile Systems, Applications, and Services, MobiSys 2018, Munich, Germany, June 10-15, 2018. 442–454.
+[6] Chao Feng, Jie Xiong, Liqiong Chang, Ju Wang, Xiaojiang Chen, Dingyi Fang, and Zhanyong Tang. 2019. WiMi: Target Material Identification with Commodity Wi-Fi Devices. In 39th IEEE International Conference on Distributed Computing Systems, ICDCS 2019, Dallas, TX, USA, July 7-10, 2019. 700–710.
+[7] Carlo Fischione, Dimitrios Koutsonikolas, Sundeep Rangan, Ljiljana Simic, Joerg Widmer, Xinyu Zhang, and Anfu Zhou. 2019. Guest Editorial Millimeter-Wave Networking. IEEE J. Sel. Areas Commun. 37, 12 (2019), 2649–2652.
+[8] J. Fu, H. Zheng, and T. Mei. 2017. Look Closer to See Better: Recurrent Attention Convolutional Neural Network for Fine-Grained Image Recognition. In 2017 IEEE Conference on Computer Vision and Pattern Recognition (CVPR). 4476–4484.
+[9] Yasaman Ghasempour, Muhammad Kumail Haider, Carlos Cordeiro, Dimitrios Koutsonikolas, and Edward W. Knightly. 2018. Multi Stream Beam-Training for mmWave MIMO Networks. In Proceedings of the 24th Annual International Conference on Mobile Computing and Networking, MobiCom 2018, New Delhi, India, October 29- November 02, 2018. 225–239.
+[10] Unsoo Ha, Junshan Leng, Alaa Khaddaj, and Fadel Adib. 2020. Food and Liquid Sensing in Practical Environments using RFIDs. In 17th USENIX Symposium on Networked Systems Design and Implementation, NSDI 2020, Santa Clara, CA, USA, February 25-27, 2020. 1083–1100.
+[11] Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun. 2016. Deep Residual Learning for Image Recognition. In 2016 IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2016, Las Vegas, NV, USA, June 27-30, 2016. 770–778.
+[12] Jie Hu, Li Shen, and Gang Sun. 2018. Squeeze-and-Excitation Networks. In 2018 IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2018, Salt Lake City, UT, USA, June 18-22, 2018. 7132–7141.
+[13] Sergey Ioffe and Christian Szegedy. 2015. Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. In Proceedings of the 32nd International Conference on Machine Learning, ICML 2015, Lille, France, 6-11 July 2015. 448–456.
+[14] Xinrui Jiang, Ye Zhang, Qi Yang, Bin Deng, and Hongqiang Wang. 2020. Millimeter-Wave Array Radar-Based Human Gait Recognition Using Multi-Channel Three-Dimensional Convolutional Neural Network. Sensors 20, 19 (2020), 5466.
+[15] Jr. King, LeRoy H., Kent P. Bradley, and Jr. Shires, Dana L. 1970. Hemodialysis for Isopropyl Alcohol Poisoning. JAMA 211, 11 (03 1970), 1855–1855.
+[16] Takumi Kobayashi. 2019. Large Margin In Softmax Cross-Entropy Loss. In 30th British Machine Vision Conference 2019, BMVC 2019, Cardiff, UK, September 9-12, 2019. 139.
+[17] Jonathan Krause, Hailin Jin, Jianchao Yang, and Fei-Fei Li. 2015. Fine-grained recognition without part annotations. In IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2015, Boston, MA, USA, June 7-12, 2015. 5546–5555.
+[18] Soo Min Kwon, Song Yang, Jian Liu, Xin Yang, Wesam Saleh, Shreya Patel, Christine Mathews, and Yingying Chen. 2019. Demo: Hands-Free Human Activity Recognition Using Millimeter-Wave Sensors. In 2019 IEEE International Symposium on Dynamic Spectrum Access Networks, DySPAN 2019, Newark, NJ, USA, November 11-14, 2019. 1–2.
+[19] B. Langen, G. Lober, and W. Herzig. 1994. Reflection and transmission behaviour of building materials at 60 GHz. In 5th IEEE International Symposium on Personal, Indoor and Mobile Radio Communications, Wireless Networks- Catching the Mobile Future., Vol. 2. 505–509 vol.2.
+[20] Yuanzhi Li and Yang Yuan. 2017. Convergence Analysis of Two-layer Neural Networks with ReLU Activation. In Advances in Neural Information Processing Systems 30: Annual Conference on Neural Information Processing Systems 2017, 4-9 December 2017, Long Beach, CA, USA. 597–607.
+[21] Jaime Lien, Nicholas Gillian, Mustafa Emre Karagozler, Patrick Amihood, Carsten Schwesig, Erik Olson, Hakim Raja, and Ivan Poupyrev. 2016. Soli: ubiquitous gesture sensing with millimeter wave radar. ACM Trans. Graph. 35, 4 (2016), 142:1–142:19
+[22] Haipeng Liu, Yuheng Wang, Anfu Zhou, Hanyue He, Wei Wang, Kunpeng Wang, Peilin Pan, Yixuan Lu, Liang Liu, and Huadong Ma. 2020. Real-time Arm Gesture Recognition in Smart Home Scenarios via Millimeter Wave Sensing. Proc. ACM Interact. Mob. Wearable Ubiquitous Technol. 4, 4 (2020), 140:1–140:28.
+[23] Chris Xiaoxuan Lu, Stefano Rosa, Peijun Zhao, Bing Wang, Changhao Chen, John A. Stankovic, Niki Trigoni, and Andrew Markham. 2020. See through smoke: robust indoor mapping with low-cost mmWave radar. In MobiSys ’20: The 18th Annual International Conference on Mobile Systems, Applications, and Services, Toronto, Ontario, Canada, June 15-19, 2020. 14–27.
+[24] Michael Lu and Nam Sun Wang. 2017. Chapter 7- Spoilage of Milk and Dairy Products. In The Microbiological Quality of Food, Antonio Bevilacqua, Maria Rosaria Corbo, and Milena Sinigaglia (Eds.). Woodhead Publishing, 151– 178.
+[25] Mukesh Kumar Maheshwari, Mamta Agiwal, Navrati Saxena, and Abhishek Roy. 2019. Directional Discontinuous Reception (DDRX) for mmWaveEnabled 5G Communications. IEEE Trans. Mob. Comput. 18, 10 (2019), 2330–2343.
+[26] Zhen Meng, Song Fu, Jie Yan, Hongyuan Liang, Anfu Zhou, Shilin Zhu, Huadong Ma, Jianhua Liu, and Ning Yang. 2020. Gait Recognition for Co-Existing Multiple People Using Millimeter Wave Sensing. In The Thirty-Fourth AAAI Conference on Artificial Intelligence, AAAI 2020, New York, NY, USA, February 7-12, 2020. 849–856.
+[27] Arshak Poghossian, Hanno Geissler, and Michael J. Schöning. 2019. Rapid methods and sensors for milk quality monitoring and spoilage detection. Biosensors and Bioelectronics 140 (2019), 111272.
+[28] Charles Ruizhongtai Qi, Hao Su, Kaichun Mo, and Leonidas J. Guibas. 2017. PointNet: Deep Learning on Point Sets for 3D Classification and Segmentation. In 2017 IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2017, Honolulu, HI, USA, July 21-26, 2017. IEEE Computer Society, 77–85.
+[29] Tauhidur Rahman, Alexander Travis Adams, Perry Schein, Aadhar Jain, David Erickson, and Tanzeem Choudhury. 2016. Nutrilyzer: AMobile System for Characterizing Liquid Food with Photoacoustic Effect. In Proceedings of the 14th ACM Conference on Embedded Network Sensor Systems, SenSys 2016, Stanford, CA, USA, November 14-16, 2016. 123–136.
+[30] R. Raju, G. E. Bridges, and S. Bhadra. 2020. Wireless Passive Sensors for Food Quality Monitoring: Improving the Safety of Food Products. IEEE Antennas and Propagation Magazine 62, 5 (2020), 76–89.
+[31] Chenjun Shi, Ji Zhu, Mingqian Xu, Xu Wu, Yan Peng, and Wenzheng Bao. 2020. An Approach of Spectra Standardization and Qualitative Identification for Biomedical Materials Based on Terahertz Spectroscopy. Sci. Program. 2020 (2020), 8841565:1–8841565:8.
+[32] Akash Deep Singh, Sandeep Singh Sandha, Luis Garcia, and Mani B. Srivastava. 2019. RadHAR: Human Activity Recognition from Point Clouds Generated through a Millimeter-wave Radar. In Proceedings of the 3rd ACM Workshop on Millimeter-wave Networks and Sensing Systems, mmNets@MobiCom 2019, October 25, 2019, Los Cabos, Mexico. 51–56.
+[33] Project Soli. 2019. https://www.google.com/atap/project-soli/.
+[34] Monika Szymanska-Chargot, Justyna Cybulska, and Artur Zdunek. 2011. Sensing the Structural Differences in Cellulose from Apple and Bacterial Cell Wall Materials by Raman and FT-IR Spectroscopy. Sensors 11, 6 (2011), 5543–5560.
+[35] Georgios Tsiminis, Fenghong Chu, Stephen C. Warren-Smith, Nigel A. Spooner, and Tanya M. Monro. 2013. Identification and Quantification of Explosives in Nanolitre Solution Volumes by Raman Spectroscopy in Suspended Core Optical Fibers. Sensors 13, 10 (2013), 13163–13177.
+[36] Fengyu Wang, Feng Zhang, Chenshu Wu, Beibei Wang, and K. J. Ray Liu. 2020. ViMo: Vital Sign Monitoring Using Commodity Millimeter Wave Radio. In 2020 IEEE International Conference on Acoustics, Speech and Signal Processing, ICASSP 2020, Barcelona, Spain, May 4-8, 2020. 8304–8308.
+[37] Ju Wang, Jie Xiong, Xiaojiang Chen, Hongbo Jiang, Rajesh Krishna Balan, and Dingyi Fang. 2017. TagScan: Simultaneous Target Imaging and Material Identification with Commodity RFID Devices. In Proceedings of the 23rd Annual International Conference on Mobile Computing and Networking, MobiCom 2017, Snowbird, UT, USA, October 16- 20, 2017. 288–300.
+[38] Saiwen Wang, Jie Song, Jaime Lien, Ivan Poupyrev, and Otmar Hilliges. 2016. Interacting with Soli: Exploring Fine-Grained Dynamic Gesture Recognition in the Radio-Frequency Spectrum. In Proceedings of the 29th Annual Symposium on User Interface Software and Technology, UIST 2016, Tokyo, Japan, October 16-19, 2016. 851–860.
+[39] J. Weiß and A. Santra. 2018. One-Shot Learning for Robust Material Classification Using Millimeter-Wave Radar System. IEEE Sensors Letters 2, 4 (2018), 1–4.
+[40] ChenshuWu,FengZhang,BeibeiWang,andK.J.RayLiu.2020. mSense:TowardsMobileMaterial Sensing with a 106:20.
+[41] Jeffries. Wyman. 1931. THE DIELECTRIC CONSTANT OF MIXTURES OF ETHYL ALCOHOL AND WATER FROM-5 TO 40°. Journal of the American Chemical Society 53, 9 (1931), 3292–3301.
+[42] Binbin Xie, Jie Xiong, Xiaojiang Chen, Eugene Chai, Liyao Li, Zhanyong Tang, and Dingyi Fang. 2019. Tagtag: material sensing with commodity RFID. In Proceedings of the 17th Conference on Embedded Networked Sensor Systems, SenSys 2019, New York, NY, USA, November 10-13, 2019. 338–350.
+[43]DongzhuXu,AnfuZhou,XinyuZhang,GuixianWang,XiLiu,CongkaiAn,YimingShi,LiangLiu,andHuadongMa.2020. Understanding Operational 5G: A First Measurement Study on Its Coverage, Performance and Energy Consumption. In SIGCOMM ’20: Proceedings of the 2020 Annual conference of the ACM Special Interest Group on Data Communication on the applications, technologies, architectures, andprotocols for computer communication, Virtual Event, USA, August 10-14, 2020. 479–494.
+[44] Ke Yan, Yonghong Tian, Yaowei Wang, Wei Zeng, and Tiejun Huang. 2017. Exploiting Multi-grain Ranking Constraints for Precisely Searching Visually-similar Vehicles. In IEEE International Conference on Computer Vision, ICCV 2017, Venice, Italy, October 22-29, 2017. 562–570.
+[45] Xin Yang, Jian Liu, Yingying Chen, Xiaonan Guo, and Yucheng Xie. 2020. MU-ID: Multi-user Identification Through Gaits Using Millimeter Wave Radios. In 39th IEEE Conference on Computer Communications, INFOCOM 2020, Toronto, ON, Canada, July 6-9, 2020. 2589–2598.
+[46] Zhicheng Yang, Parth H. Pathak, Yunze Zeng, Xixi Liran, and Prasant Mohapatra. 2016. Monitoring vital signs using millimeter wave. In Proceedings of the 17th ACM International Symposium on Mobile Ad Hoc Networking and Computing, MobiHoc 2016, Paderborn, Germany, July 4-8, 2016. 211–220.
+[47] Zhicheng Yang, Parth H. Pathak, Yunze Zeng, Xixi Liran, and Prasant Mohapatra. 2017. Vital Sign and Sleep Monitoring Using Millimeter Wave. ACM Trans. Sens. Networks 13, 2 (2017), 14:1–14:32.
+[48] Hui-Shyong Yeo, Gergely Flamich, Patrick Schrempf, David Harris-Birtill, and Aaron Quigley. 2016. RadarCat: Radar Categorization for Input & Interaction. In Proceedings of the 29th Annual Symposium on User Interface Software and Technology, UIST 2016, Tokyo, Japan, October 16-19, 2016. 833–841.
+[49] Shichao Yue and Dina Katabi. 2019. Liquid Testing with Your Smartphone. In Proceedings of the 17th Annual International Conference on Mobile Systems, Applications, and Services, MobiSys 2019, Seoul, Republic of Korea, June 17-21, 2019. 275–286.
+[50] Fahim Zaman, Aslam Pervez, and Kenneth Abreo. 2002. Isopropyl alcohol intoxication: A diagnostic challenge. American Journal of Kidney Diseases 40, 3 (2002), e12.1– e12.4.
+[51] Yunze Zeng, Parth H. Pathak, Zhicheng Yang, and Prasant Mohapatra. 2016. Poster Abstract: Human Tracking and Activity Monitoring Using 60 GHz mmWave. In 15th ACM/IEEE International Conference on Information Processing in Sensor Networks, IPSN 2016, Vienna, Austria, April 11-14, 2016. 25:1–25:2.
+[52] Daqing Zhang, Hao Wang, and Dan Wu. 2017. Toward Centimeter-Scale Human Activity Sensing with Wi-Fi Signals. Computer 50, 1 (2017), 48–57.
+[53] Diana Zhang, Jingxian Wang, Junsu Jang, Junbo Zhang, and Swarun Kumar. 2019. On the Feasibility of Wi-Fi Based Material Sensing. In The 25th Annual International Conference on Mobile Computing and Networking, MobiCom 2019, Los Cabos, Mexico, October 21-25, 2019. 41:1–41:16.
+[54] Anfu Zhou, Leilei Wu, Shaoqing Xu, Huadong Ma, Teng Wei, and Xinyu Zhang. 2018. Following the Shadow: Agile 3-D Beam-Steering for 60 GHz Wireless Networks. In 2018 IEEE Conference on Computer Communications, INFOCOM 2018, Honolulu, HI, USA, April 16-19, 2018. 2375–2383.
+[55] Anfu Zhou, Shaoqing Xu, Song Wang, Jingqi Huang, Shaoyuan Yang, Teng Wei, Xinyu Zhang, and Huadong Ma. 2019. Robot Navigation in Radio Beam Space: Leveraging Robotic Intelligence for Seamless mmWave Network Coverage. In Proceedings of the Twentieth ACM International Symposium on Mobile Ad Hoc Networking and Computing, Mobihoc 2019, Catania, Italy, July 2-5, 2019. 161–170.
+[56] Anfu Zhou, Shaoqing Xu, Song Wang, Jingqi Huang, Shaoyuan Yang, Teng Wei, Xinyu Zhang, and Huadong Ma. 2020. Robotic Millimeter-Wave Wireless Networks. IEEE/ACM Trans. Netw. 28, 4 (2020), 1534–1549.
+[57] Anfu Zhou, Shaoyuan Yang, Yi Yang, Yuhang Fan, and Huadong Ma. 2019. Autonomous Environment Mapping Using Commodity Millimeter-wave Network Device. In 2019 IEEE Conference on Computer Communications, INFOCOM 2019, Paris, France, April 29- May 2, 2019. 1126–1134.
+[58] Bolei Zhou, Aditya Khosla, Àgata Lapedriza, Aude Oliva, and Antonio Torralba. 2016. Learning Deep Features for Discriminative Localization. In 2016 IEEE Conference on Computer Vision and Pattern Recognition, CVPR 2016, Las Vegas, NV, USA, June 27-30, 2016. 2921–2929.
+[59] Bingpeng Zhou, An Liu, and Vincent K. N. Lau. 2019. Successive Localization and Beamforming in 5G mmWave MIMO Communication Systems. IEEE Trans. Signal Process. 67, 6 (2019), 1620–1635.
+[60] Yibo Zhu, Yanzi Zhu, Zengbin Zhang, Ben Y. Zhao, and Haitao Zheng. 2015. 60GHz Mobile Imaging Radar. In Proceedings of the 16th International Workshop on Mobile Computing Systems and Applications, HotMobile 2015, Santa Fe, NM, USA, February 12-13, 2015. 75–80.
+[61] Yanzi Zhu, Yibo Zhu, Ben Y. Zhao, and Haitao Zheng. 2015. Reusing 60GHz Radios for Mobile Radar Imaging. In Proceedings of the 21st Annual International Conference on Mobile Computing and Networking, MobiCom 2015, Paris, France, September 7-11, 2015. 103–116
+翻译原文

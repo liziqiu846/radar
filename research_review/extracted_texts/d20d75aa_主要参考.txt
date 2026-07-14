@@ -1,0 +1,1360 @@
+SOURCE: 大创\大创\参考论文\主要参考.pdf
+SUFFIX: .pdf
+SIZE: 12275107
+
+LiqDetector: Enabling Container-Independent Liquid Detection with
+mmWave Signals Based on a Dual-Reflection Model
+ZHU WANG∗ , Northwestern Polytechnical University, China
+YIFAN GUO, Northwestern Polytechnical University, China
+ZHIHUI REN, Northwestern Polytechnical University, China
+WENCHAO SONG, Northwestern Polytechnical University, China
+ZHUO SUN, Northwestern Polytechnical University, China
+CHAO CHEN, Chongqing University, China
+BIN GUO, Northwestern Polytechnical University, China
+ZHIWEN YU, Northwestern Polytechnical University, China
+With the advancement of wireless sensing technologies, RF-based contact-less liquid detection attracts more and more attention. Compared with other RF devices, the mmWave radar has the advantages of large bandwidth and low cost. While
+existing radar-based liquid detection systems demonstrate promising performance, they still have a shortcoming that in the
+detection result depends on container-related factors (e.g., container placement, container caliber, and container material).
+In this paper, to enable container-independent liquid detection with a COTS mmWave radar, we propose a dual-reflection
+model by exploring reflections from different interfaces of the liquid container. Specifically, we design a pair of amplitude
+ratios based on the signals reflected from different interfaces, and theoretically demonstrate how the refractive index of
+liquids can be estimated by eliminating the container’s impact. To validate the proposed approach, we implement a liquid
+detection system LiqDetector. Experimental results show that LiqDetector achieves cross-container estimation of the liquid’s
+refractive index with a mean absolute percentage error (MAPE) of about 4.4%. Moreover, the classification accuracies for 6
+different liquids and alcohol with different strengths (even a difference of 1%) exceed 96% and 95%, respectively. To the best
+of our knowledge, this is the first study that achieves container-independent liquid detection based on the COTS mmWave
+radar by leveraging only one pair of Tx-Rx antennas.
+CCS Concepts: • Human-centered computing → Ubiquitous and mobile computing systems and tools.
+Additional Key Words and Phrases: liquid detection, mmWave Radar, wireless sensing
+∗ This is the corresponding author.
+
+Authors’ addresses: Zhu Wang, wangzhu@nwpu.edu.cn, Northwestern Polytechnical University, Xi’an, Shaanxi, China, 710129; Yifan Guo,
+guoyf@mail.nwpu.edu.cn, Northwestern Polytechnical University, Xi’an, Shaanxi, China, 710129; Zhihui Ren, renzhihui@mail.nwpu.edu.cn,
+Northwestern Polytechnical University, Xi’an, Shaanxi, China, 710129; Wenchao Song, swc@mail.nwpu.edu.cn, Northwestern Polytechnical University, Xi’an, Shaanxi, China, 710129; Zhuo Sun, zsun@nwpu.edu.cn, Northwestern Polytechnical University, Xi’an, Shaanxi, China,
+710129; Chao Chen, cschaochen@cqu.edu.cn, Chongqing University, Chongqing, China; Bin Guo, guob@nwpu.edu.cn, Northwestern Polytechnical University, Xi’an, Shaanxi, China, 710129; Zhiwen Yu, zhiwenyu@nwpu.edu.cn, Northwestern Polytechnical University, Xi’an,
+Shaanxi, China, 710129.
+Permission to make digital or hard copies of all or part of this work for personal or classroom use is granted without fee provided that
+copies are not made or distributed for profit or commercial advantage and that copies bear this notice and the full citation on the first page.
+Copyrights for components of this work owned by others than the author(s) must be honored. Abstracting with credit is permitted. To copy
+otherwise, or republish, to post on servers or to redistribute to lists, requires prior specific permission and/or a fee. Request permissions
+from permissions@acm.org.
+© 2023 Copyright held by the owner/author(s). Publication rights licensed to ACM.
+2474-9567/2023/12-ART186 $15.00
+https://doi.org/10.1145/3631443
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186
+
+186:2
+
+•
+
+Wang et al.
+
+ACM Reference Format:
+Zhu Wang, Yifan Guo, Zhihui Ren, Wenchao Song, Zhuo Sun, Chao Chen, Bin Guo, and Zhiwen Yu. 2023. LiqDetector:
+Enabling Container-Independent Liquid Detection with mmWave Signals Based on a Dual-Reflection Model. Proc. ACM
+Interact. Mob. Wearable Ubiquitous Technol. 7, 4, Article 186 (December 2023), 24 pages. https://doi.org/10.1145/3631443
+
+1
+
+INTRODUCTION
+
+Liquid detection is useful for a number of important applications, such as water quality analysis, liquor spoilage
+detection, fraud liquid identification, and hazardous liquid detection [11, 17, 37, 40]. Traditionally, professional
+equipment is used for liquid detection, which achieves high detection performance. However, such equipment is
+usually expensive and cumbersome [2, 15, 27], making it difficult to be widely used in daily life scenarios, such
+as malls, schools, etc.
+There is an urgent requirement for new technologies to enable low-cost and convenient liquid detection. One
+of the detection approaches is to leverage sensor-enriched devices (e.g., smartphones). For example, CapCam [40]
+adopts the smartphone camera to measure the surface tension of liquids. However, this line of systems either
+assumes that the types of liquids are known [11, 40] or require that the device and the liquid container are next
+to each other [37], thus have limited applicability. With the increasing popularity of wireless devices and the
+advancement of wireless sensing technologies, RF-based non-contact liquid detection attracts more and more
+attention. For example, different wireless devices have been explored during the past few years, including COTS
+Wi-Fi [7, 20], RFID [22], UWB [5], and mmWave radar [3, 12], shedding light on the development of novel liquid
+detection technologies. Among these wireless devices, the mmWave radar not only has a large bandwidth but
+also a virtual antenna array, permitting a high sensing resolution. Meanwhile, the mmWave radar is becoming
+more popular and available in lots of consumer electronics, e.g., smartphone such as Google Pixel is already
+equipped with mmWave radars.
+Unlike wireless sensing empowered applications such as breath detection [21, 24, 41, 42, 46], behavior recognition [25, 26, 33, 39], human identification [35] and indoor location [23], liquid detection shifts the focus from
+dynamic-path signals to static-path signals. Specifically, given a container filled with liquid next to the wireless
+sensing system, the liquid’s physical property (i.e., the permittivity) will influence the attenuation and reflection
+of wireless signals, which ultimately leads to certain changes in the received signal. Based on this principle,
+both pattern-based and model-based approaches have been developed to explore the changes caused by the liquid. The former approach applies machine learning to distinguish liquids by building a classifier [3, 12]. A major
+shortcoming is that it cannot explain the principle involved in liquid detection, making it performs poorly when
+dealing with unknown liquids. The latter achieves liquid detection by characterizing the mathematical relationship between the liquid property and the wireless signal [18–20, 40]. Compared with the pattern-based approach,
+the model-based approach is able to reveal the mechanism of RF-based liquid detection and does not rely on a
+large set of training data. Thus, it has the advantage of facilitating the development of more robust systems, such
+as the detection of unknown liquids or liquids contained in different containers.
+While existing RF-based liquid detection systems have demonstrated promising performance, they still have a
+number of limitations when deployed to practical scenarios. For example, the LiquID system [5] requires that the
+liquid container is placed on the line-of-sight (LoS) of the transceivers. The FG-LiquID system [12] depends on
+the assumption that the container is determined in advance, and it cannot distinguish liquids across containers of
+different calibers or materials. In other words, the performance of existing solutions relies on several containerrelated factors, including the placement, the caliber, and the material.
+To facilitate more practical and robust liquid detection, we propose to design a model-based container independent system with mmWave radar by addressing the following challenges. First, due to the impact of ambient
+noise and hardware interference, it is difficult to precisely estimate the physical property of liquids, even though
+the mmWave radar has a bandwidth of 4 GHz. Second, the signal reflected from the liquid-container interface is
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+•
+
+186:3
+
+Fig. 1. LiqDetector can find hazardous liquids (e.g., nitroglycerine) hidden in juice bottles.
+
+affected by both the liquid and the container. Thereby, the detection result varies as the caliber or material of
+the container changes. Third, the placement of the container (i.e., the azimuth angle between the radar and the
+container) has a significant impact on the detection performance, which must be eliminated to facilitate robust
+liquid detection.
+To address the above challenges, our basic idea is to explore the reflected signals from both the front interface
+and the back interface of the liquid container, based on which a dual-reflection model is proposed to enable
+container-independent detection of the liquid’s refractive index. Specifically, we develop a system named LiqDetector, which mainly consists of two stages, i.e., radar signal preprocessing and liquid feature (i.e., the refractive
+index) extraction. We first extract the amplitudes and the propagation distances of different reflected signals
+(i.e., reflections from the front and the back interfaces of the container), which provide input information for
+the dual-reflection model. In the second stage, to eliminate the impact of container-related factors, we design a
+pair of amplitude ratios based on the proposed dual-reflection model. In particular, one ratio is the division of
+the amplitudes of the two reflected signals from the front and back interfaces above the liquid level. The other
+ratio is the amplitude division of the two signals reflected from different parts of the front interface, i.e., the part
+below the liquid level and the part above the liquid level. As a result, the liquid’s refractive index can be obtained
+in a container-independent way, without the need for large data sets for classifier training.
+Compared with existing studies, LiqDetector is the first attempt that explores wireless signals reflected from
+both the front and back liquid-container interfaces simultaneously. Unlike the CSI-Ratio of Wi-Fi signals captured by different antennas [31, 42, 43], LiqDetector is able to eliminate the effect of liquid container with just
+a single pair of Tx-Rx antennas, achieving satisfactory performance no matter what kinds of containers are
+used. Taking the security checking scenario (shown in Fig. 1) as an example, where people often use a variety of containers to carry drinks. If the liquid detection system relies on the used containers, it is very likely
+that wrong detection results will be obtained. Thereby, the LiqDetector system is an important progress towards
+container-independent liquid detection.
+To sum up, the main contributions of this paper are as follows:
+• To facilitate more practical and robust liquid detection, we put forward a dual-reflection model based
+on the mmWave radar, which is able to eliminate the impact of liquid containers by exploring signals
+reflected from both the front and back interfaces. To the best of our knowledge, this is the first study
+that realizes container-independent liquid detection with a mmWave radar by leveraging only one pair of
+Tx-Rx antennas.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:4
+
+•
+
+Wang et al.
+
+• Based on the proposed dual-reflection model, we design a pair of amplitude ratios, which theoretically
+demonstrate how the container’s impact can be removed. Furthermore, to achieve an accurate estimation
+of the liquid feature (i.e., the refractive index), a set of algorithms are proposed. Specifically, the interface
+differentiation algorithm first extracts signal components reflected from different interfaces, and then the
+feature estimation algorithm calculates the liquid’s refractive index according to the proposed model.
+• We develop a prototype system of LiqDetector using a 60 GHz radar, based on which extensive experiments
+are conducted. Results show that the mean absolute percentage error of cross-container measurement of
+the liquid’s refractive index is within 5%, no matter how the container-related factors change. Moreover,
+the classification accuracies for 6 different liquids and alcohol with different strengths (even a difference
+of 1%) exceed 96% and 95%, respectively.
+The rest of this paper is organized as follows. We present the related work in §2, followed by an introduction
+to preliminary contents in §3. The detailed design of the dual-reflection model and the LiqDetector system are
+given in §4 and §5, respectively. Finally, we evaluate the performance of LiqDetector in §6, followed by discussion
+and conclusion in §7 and §8.
+
+2
+
+RELATED WORK
+
+Sensor-based material identification [4, 6, 22, 28, 29, 32, 36, 38] has flourished in recent years. Compared with
+the coarse-grained differentiation of metals, wood, and beverages, liquid detection is more promising and more
+challenging.
+In general, existing studies can be divided into two categories. The first line of studies achieves liquid detection
+by leveraging traditional sensors, such as cameras and vibration motors. For example, the Lili system [11] uses
+a vibration motor to create ripples on the surface of the liquid, and then captures the reflected light with phone
+cameras for tension detection. Similarly, the CapCam system [40] performs liquor quality inspection based on
+the changes in surface tension and absorption spectra. However, such vision-based methods can only be applied
+to specific liquids and require the container to be opened. Furthermore, the Vi-Liquid system [10] uses vibration
+motors to separate liquids by exploring the differences in amplitude due to varying viscosity. However, it is not
+a contact-less approach as the vibration motors need to be attached to the container.
+The second line of research detects liquids by exploring RF signals, which attract more and more attention
+recently, due to their advantages on contact-less, low cost, and ubiquity, etc. We summarize a set of the most
+representative works in Table 1. The LiquID system [5] identifies liquids using UWB wireless signals. The core
+principle is that RF signals are significantly attenuated while penetrating the liquid, which affects the received
+Table 1. Comparison with Existing RF-Based Liquid Detection Systems
+
+System
+
+Radio
+
+Container Azimuth
+Independent
+
+Container Caliber
+Independent
+
+Container Material
+Independent
+
+Identification of
+Unknown Liquids
+
+TagScan [22]
+LiquID [5]
+WiMi [7]
+WiEps [20]
+LiqRay [18]
+PackquID [19]
+FG-LiquID [12]
+
+RFID
+UWB
+Wi-Fi
+Wi-Fi
+USRP
+USRP
+mmWave
+
+%
+%
+%
+%
+%
+%
+!
+
+!
+%
+!
+%
+!
+!
+!
+
+%
+%
+%
+%
+!
+!
+%
+
+%
+!
+%
+!
+!
+!
+%
+
+LiqDetector
+
+mmWave
+
+!
+
+!
+
+!
+
+!
+
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+•
+
+186:5
+
+signal’s phase, strength, and propagation delay. WiEps [20] achieves liquid detection by inferring the permittivity and conductivity of liquids from amplitude and phase information. LiqRay [18] eliminates the effect of
+container material by using multiple antenna pairs, and further cancels the impact of container caliber by exploring different wireless bands. The PackquID system [19] focuses on the case that liquids are placed inside
+the package along with other items. While PackquID removes the effect of liquid placement, it still requires
+the pack to be placed on the LoS path. Nevertheless, all the above systems are based on dual base stations (i.e.,
+the transmitter and the receiver locates at different positions) and depend on the penetration signal for liquid
+detection. In other words, these systems build on the assumption that the RF signal can penetrate the liquid.
+However, such an assumption does not necessarily hold. Specifically, in case the liquid (e.g., sulfuric acid) has
+a large permittivity or the container has a large caliber, the RF signal will be severely attenuated and may not
+penetrate the container. As a result, the receiver will not capture useful signals, and the detection system fails.
+Compared with RF devices such as UWB and Wi-Fi, the 60 GHz mmWave radar has smaller antennas and
+richer sensing information (e.g., distance, speed, and angle), which make it possible to facilitate azimuth independent liquid detection. For example, the FG-LiquID system [12] achieves location-independent and fine-grained
+liquid identification of 30 liquids by using a multi-layer perception network. However, as FG-LiquID adopts a
+data-driven approach, it does not work well for unseen liquids or containers.
+In contrast, LiqDetector is a completely model-based liquid detection system, which eliminates the liquid
+container’s impact (including the placement, the caliber, and the material) based on the proposed dual-reflection
+model. Thereby, the refractive index of unseen liquids can be obtained without any training.
+
+3
+
+PRELIMINARIES OF RADAR-BASED LIQUID DETECTION
+
+In this section, we will introduce the basic principles of millimeter wave radar and the physical properties used
+in liquid detection.
+
+3.1
+
+Range Estimation
+
+A mmWave radar enabled sensing system mainly relies on the receiving and transmitting antennas. Specifically,
+the transmitting antennas emit signals into the environment, and the receiving antennas capture the signals
+reflected from nearby objects. Based on the frequency difference between the transmitted signal and the received
+signal (as shown in Fig. 2), the range from the target to the radar can be estimated.
+Specifically, given the frequency slope 𝑆 and frequency difference 𝑓 , the range 𝑅 from the target to the radar
+can be expressed as:
+𝐶𝑓
+𝑅=
+,
+(1)
+2𝑆
+where 𝐶 is the light speed. The range resolution reflects the radar’s capability of distinguishing between two
+adjacent targets. Thereby, to separate the reflected signals from the front and back interfaces of a container, the
+caliber must be larger than the radar’s range resolution. In particular, given a bandwidth 𝐵, the range resolution
+𝑅𝑟𝑒𝑠 can be expressed as:
+𝐶
+.
+(2)
+2𝐵
+In case the bandwidth is 4 GHz, the range resolution is around 4 cm, which is close to the caliber of daily used
+containers. Thus, the limited range resolution poses a challenge to our work.
+𝑅𝑟𝑒𝑠 =
+
+3.2
+
+Antenna Directivity
+
+The mmWave radar usually uses directional antennas to improve the sensing coverage, which is highly orientated
+[34]. It concentrates the energy straight ahead and pushes the wave flaps along a relatively fixed direction. While
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:6
+
+•
+
+Wang et al.
+
+Fig. 2. Frequency difference between the transmitted and received signals.
+
+Fig. 3. Antenna gain of signals reflected from different azimuth angles (range = 50 cm).
+
+the initial intensity of the signal is the same, significant differences appear in different radiation directions. The
+antenna gain 𝐺 is mainly affected by the target’s azimuth angle 𝜃 [1], and can be expressed as:
+𝐺 = 𝜇𝐷 (𝜃 ) ,
+
+(3)
+
+where 𝜇 is the antenna radiation efficiency and 𝐷 (𝜃 ) is the antenna directivity. To illustrate how the target’s
+azimuth angle impacts the antenna gain, we design a set of experiments as follows. The target range is set to
+50 cm and a corner reflector is placed at different azimuth angles to generate strong echoes. By analyzing the
+strength of the reflected signals, the antenna gain can be obtained, as shown in Fig. 3. Accordingly, given a fixed
+target range, we find that the intensity of reflected signals decreases gradually with the increase of the azimuth
+offset.
+
+3.3
+
+Electric Property
+
+The reflection coefficient is the amplitude ratio of the reflected signal to the incident signal. Equivalently, the
+transmission coefficient is the amplitude ratio of the transmitted signal to the incident signal. According to
+the Fresnel’s equations[9], at general case of oblique incidence, the reflection and transmission coefficients are
+affected by the angle of incidence 𝜃 𝐼 , which can be expressed as:
+𝑟=
+
+𝛼 −𝛽
+,
+𝛼 +𝛽
+
+and
+
+(4)
+
+2
+,
+(5)
+𝛼 +𝛽
+where 𝑟 and 𝑡 denote the reflection and transmission coefficients. And 𝛽 = 𝑛𝑛21 , where 𝑛 1 is the refractive index
+of the incident medium, and 𝑛 2 is the refractive index of the reflecting or transmitting medium. Meanwhile, 𝛼 is
+a function of 𝜃 𝐼 :
+p
+1 − [(𝑛 1 /𝑛 2 ) sin 𝜃 𝐼 ] 2
+𝛼=
+.
+(6)
+cos 𝜃 𝐼
+For the commonly used containers (i.e., cylindrical ones and square ones), we only consider the case of normal
+incidence, which is a special case of oblique incidence. As for cylindrical and square containers, the oblique
+incidence signal will be reflected into the environment, and only the normal incidence signal can be returned to
+𝑡=
+
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+•
+
+186:7
+
+the original way. In this case, the reflection and transmission coefficients are only determined by the refractive
+index of medias, which can be rewritten as:
+𝑛2 − 𝑛1
+𝑟=|
+|,
+(7)
+𝑛2 + 𝑛1
+and
+2𝑛 1
+𝑡=|
+|.
+(8)
+𝑛2 + 𝑛1
+For example, when an RF signal is emitted from the air into the liquid, the reflection coefficient 𝑟 𝑎𝑖𝑟 2𝑙𝑖𝑞𝑢𝑖𝑑 and
+𝑛
+−𝑛𝑎𝑖𝑟
+2𝑛𝑎𝑖𝑟
+transmission coefficient 𝑡𝑎𝑖𝑟 2𝑙𝑖𝑞𝑢𝑖𝑑 are denoted as 𝑟 𝑎𝑖𝑟 2𝑙𝑖𝑞𝑢𝑖𝑑 = | 𝑛𝑙𝑖𝑞𝑢𝑖𝑑
+| and 𝑡𝑎𝑖𝑟 2𝑙𝑖𝑞𝑢𝑖𝑑 = | 𝑛𝑙𝑖𝑞𝑢𝑖𝑑
++𝑛𝑎𝑖𝑟 |, where
+𝑙𝑖𝑞𝑢𝑖𝑑 +𝑛𝑎𝑖𝑟
+𝑛𝑎𝑖𝑟 and 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 represent the refractive index of the air and the liquid.
+Furthermore, the refractive index is determined by the permittivity 𝜀𝑟 , which is a complex number 𝜀𝑟 = 𝜀𝑟′ +𝜀𝑟′′ .
+Thus the refractive index 𝑛 can be expressed as:
+r
+1 p ′ 2
+𝑛=
+( (𝜀𝑟 ) + (𝜀𝑟′′ ) 2 + 𝜀𝑟′ ),
+(9)
+2
+where the real part 𝜀𝑟′ indicates the capacity to store electromagnetic energy, and the imaginary part 𝜀𝑟′′ measures
+the loss of electrical power [13].
+Similarly, the attenuation coefficient is also determined by the permittivity. It is the reciprocal of the distance 𝛿
+at which the strength of electromagnetic field decays to 𝑒1 of the incident value [8]. In particular, the attenuation
+coefficient 𝛼 can be expressed as:
+r
+2𝜋 1 p ′ 2
+(10)
+( (𝜀𝑟 ) + (𝜀𝑟′′ ) 2 − 𝜀𝑟′ ),
+𝛼=
+𝜆
+2
+where 𝜆 represents the wavelength of electromagnetic waves in the medium.
+
+4
+
+DUAL-REFLECTION MODEL
+
+In this section, we first analyze the reflection process of radar signals when the target is a container with liquid.
+Afterward, we present a dual-reflection model, based on which the influence of the container placement (i.e.,
+the azimuth angle) can be eliminated by calculating the amplitude ratio of the two reflected signals. Finally, we
+eliminate the impact of the container caliber and material, and obtain a feature that only relates to the electric
+property of liquids.
+
+4.1
+
+Multi-Interface Signal Reflections
+
+Radar-based liquid detection is achieved by exploring the signal reflected from the target, which varies along
+with the electric property of the liquid and the container. As we know, for most circular containers, only the
+vertically incident signal can be captured by the receiving antenna, while the rest of the signals are scattered into
+the environment. Thereby, given a container with liquid, the propagation process of RF signals can be divided
+into two cases, which depend on the height of the radar (i.e., above or below the liquid level), as shown in Fig. 4.
+• Above the liquid level: In this case, the radar’s receiving antenna captures the reflections from two interfaces, i.e., the front 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 and the back 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵. Specifically, a portion of the signal is reflected at
+𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴, while another portion propagates into the container’s interior and then is partially reflected
+at 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵. Apparently, the signal reflected from 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵 undergoes more propagation losses inside
+the container.
+• Below the liquid level: In this case, the radar’s receiving antenna mainly captures the reflection from the
+front 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶. The reason is that the liquid causes more severe attenuation to the millimeter waves,
+and the reflection of the back interface becomes very weak or even disappears completely.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:8
+
+•
+
+Wang et al.
+
+Fig. 4. Illustration of the RF signal’s propagation process.
+
+To present the effect of the liquid and the container on the reflected signal, we express the amplitude of all the
+reflected signals. First, we take the external air and the container as an mixing medium. According to the Friis
+transmission equation [12], the amplitudes of signals reflected from 𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 , 𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵 and 𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶 can
+be expressed as:
+𝜆
+𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 = 𝐴𝑡 𝐺𝑡 𝐺𝑟
+· 𝑟𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟 ,
+(11)
+4𝜋 (2𝐿)
+𝜆
+𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵 = 𝐴𝑡 𝐺𝑡 𝐺𝑟
+· 𝑡𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟 · 𝑒 −2𝛼𝑑 · 𝑟 𝑎𝑖𝑟 2𝑜𝑢𝑡𝑒𝑟 · 𝑡𝑎𝑖𝑟 2𝑜𝑢𝑡𝑒𝑟 ,
+(12)
+4𝜋 (2𝐿)
+𝜆
+𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶 = 𝐴𝑡 𝐺𝑡 𝐺𝑟
+· 𝑟𝑜𝑢𝑡𝑒𝑟 2𝑙𝑖𝑞𝑢𝑖𝑑 ,
+(13)
+4𝜋 (2𝐿)
+where 𝐴𝑡 is the initial amplitude of the transmitted signal, 𝐺𝑡 and 𝐺𝑟 represent the antenna gains of transmitting
+and receiving ones, 𝜆 is the wavelength of the radar’s start frequency [44], 𝐿 is the range from the liquid to the
+radar, 𝑑 is the container caliber, 𝛼 is the attenuation coefficient of the millimeter wave in the air, 𝑟 and 𝑡 denote
+the reflection and transmission coefficients of the signal amplitude at the interface.
+For a PET (Polyethylene-Terephthalate) container filled with water, the amplitudes of signals reflected from
+different interfaces are shown in Fig. 5(a) and Fig. 5(b). Accordingly, we find that while the radar is above the
+liquid level, the reflected signal has two peaks. The higher one corresponds to the front 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴, and the
+lower one corresponds to the back 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵. On the contrary, while the radar is below the liquid level, the
+reflected signal only has one peak, which is due to the reflection of the front 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶.
+In the following section, we will present how the signals reflected from different interfaces can be explored
+to enable container-independent liquid detection.
+
+4.2
+
+Dual-Reflection Model for Liquid Detection
+
+The basic idea of the proposed dual-reflection model is to achieve container-independent liquid detection by
+exploring the reflected signals of multiple interfaces. Specifically, on one hand, we adopt the amplitude ratio
+of two refracted signals for parameter estimation, which eliminates the impact of container placement (i.e.,
+the azimuth angle). On the other hand, we design a pair of amplitude ratios based on the reflected signals of
+three different interfaces. The first one refers to the amplitude ratio of signals reflected from 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 and
+𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵. The second one is the amplitude ratio of signals reflected from 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 and 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶. By
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+(a) Above the liquid level
+
+•
+
+186:9
+
+(b) Below the liquid level
+
+Fig. 5. Amplitudes of signals reflected from different interfaces.
+
+measuring the defined amplitude ratios, we can obtain an accurate estimation of the liquid’s refractive index,
+based on which container-independent liquid detection is achieved.
+4.2.1 Front and back reflective interfaces above the liquid level. As above mentioned, the signal captured by the
+receiving antenna mainly originates from the vertically incident RF waves, as the signals from other angles are
+scattered into the environment by the circular container. Thereby, the front and back reflective interfaces above
+the liquid level (i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 and 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵 in Fig. 4) are perpendicular to the reflection path, and the signals
+reflected from these two interfaces have the same azimuth angle 𝜃 . As a result, according to Eqn. 3, we know
+that the antenna gains (i.e., 𝐺𝑡 and 𝐺𝑟 ) of the two reflected signals are the same. Furthermore, considering that
+the initial amplitude 𝐴𝑡 is fixed, the corresponding amplitude ratio 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 can be expressed as:
+𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 =
+
+𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴
+=
+𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵 𝐴𝑡 𝐺𝑡 𝐺𝑟
+=
+
+𝜆
+· 𝑟𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟
+𝐴𝑡 𝐺𝑡 𝐺𝑟 4𝜋 (2𝐿)
+
+𝜆
+−2𝛼𝑑 · 𝑟
+𝑎𝑖𝑟 2𝑜𝑢𝑡𝑒𝑟 · 𝑡𝑎𝑖𝑟 2𝑜𝑢𝑡𝑒𝑟
+4𝜋 (2𝐿) · 𝑡𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟 · 𝑒
+2𝛼𝑑
+𝑟𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟 · 𝑒
+
+𝑡𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟 · 𝑟 𝑎𝑖𝑟 2𝑜𝑢𝑡𝑒𝑟 · 𝑡𝑎𝑖𝑟 2𝑜𝑢𝑡𝑒𝑟
+
+(14)
+
+.
+
+By substituting the refractive index defined in Eqn. 7 and Eqn. 8 into the above equation, 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 can be further
+represented as:
+𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 =
+
+2𝛼𝑑
+𝑜𝑢𝑡𝑒𝑟
+| 1−𝑛
+1+𝑛𝑜𝑢𝑡𝑒𝑟 | · 𝑒
+
+2𝑛𝑜𝑢𝑡𝑒𝑟
+2
+𝑜𝑢𝑡𝑒𝑟 −1
+| 1+𝑛
+| · | 𝑛1+𝑛
+| · | 1+𝑛𝑜𝑢𝑡𝑒𝑟
+|
+𝑜𝑢𝑡𝑒𝑟
+𝑜𝑢𝑡𝑒𝑟
+
+=
+
+𝑒 2𝛼𝑑 (1 + 𝑛𝑜𝑢𝑡𝑒𝑟 ) 2
+,
+4𝑛𝑜𝑢𝑡𝑒𝑟
+
+(15)
+
+where 𝛼 represents the air’s attenuation coefficient and has a fixed value. Accordingly, as both the distance 𝑑 and
+the amplitude ratio 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 can be measured with the reflected signals, we are able to calculate the refractive
+index of the outer medium 𝑛𝑜𝑢𝑡𝑒𝑟 , which is an unknown parameter that impacts liquid detection.
+4.2.2 Front reflective interfaces above and below the liquid level. As shown in Fig. 4, the front reflective interfaces
+above and below the liquid level (i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 and 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶) belong to the same surface of the container.
+The difference between them is that the reflective medium varies at different altitudes. Specifically, the reflective
+medium above the liquid level is the air, while the reflective medium below the liquid level is the liquid to be
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:10
+
+•
+
+Wang et al.
+
+Fig. 6. Overview of LiqDetector.
+
+detected. The amplitude ratio of signals reflected from these two interfaces (i.e., 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 ) can be expressed as:
+𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 =
+
+𝜆
+· 𝑟𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟
+𝐴𝑡 𝐺𝑡 𝐺𝑟 4𝜋 (2𝐿)
+𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴
+𝑟𝑜𝑢𝑡𝑒𝑟 2𝑎𝑖𝑟
+=
+=
+.
+𝜆
+𝐴𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶 𝐴𝑡 𝐺𝑡 𝐺𝑟
+· 𝑟𝑜𝑢𝑡𝑒𝑟 2𝑙𝑖𝑞𝑢𝑖𝑑 𝑟𝑜𝑢𝑡𝑒𝑟 2𝑙𝑖𝑞𝑢𝑖𝑑
+
+(16)
+
+4𝜋 (2𝐿)
+
+By substituting the refractive index defined in Eqn. 7 and Eqn. 8 into the above equation, 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 can be further
+represented as:
+𝑛𝑙𝑖𝑞𝑢𝑖𝑑 + 𝑛𝑜𝑢𝑡𝑒𝑟
+1 − 𝑛𝑜𝑢𝑡𝑒𝑟
+𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 = |
+|·|
+|.
+(17)
+1 + 𝑛𝑜𝑢𝑡𝑒𝑟
+𝑛𝑙𝑖𝑞𝑢𝑖𝑑 − 𝑛𝑜𝑢𝑡𝑒𝑟
+Accordingly, we find that the amplitude ratio 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 is determined by the refractive index of both the outer
+medium (i.e., 𝑛𝑜𝑢𝑡𝑒𝑟 ) and the liquid (i.e., 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 ). Specifically, since the value of 𝑛𝑜𝑢𝑡𝑒𝑟 can be estimated with Eqn.
+15, 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 becomes the only unknown parameter. As a result, we can deduce the value of 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 based on the
+measured value of 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 with Eqn. 17.
+To sum up, with the proposed dual-reflection model, we are able to obtain the liquid’s refractive index without
+knowing the container’s placement, caliber, and material. As a result, container-independent liquid detection is
+achieved.
+
+5
+
+DETAILS OF LIQDETECTOR
+
+The overview of LiqDetector is shown in Fig. 6, which mainly consists of three modules. The first module is
+responsible for data collection, which relies on a COTS mmWave radar. Specifically, the radar is deployed on a
+lifting platform, which enables it to transmit and receive signals at different altitudes. The pre-processing module
+includes three components. The noise cancellation component eliminates hardware disturbances and ambient
+noises in the raw IF signal. Afterward, the spectrum refinement component improves the range accuracy and
+solves the Picket Fence Effect. Finally, the amplitude and range extraction component obtains accurate measurements of the refracted signals’ amplitudes and the interfaces’ ranges. The liquid feature estimation module
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+(a) Effectiveness of noise cancellation
+
+•
+
+186:11
+
+(b) Effectiveness of spectrum refinement
+
+Fig. 7. Illustration of data pre-processing results (We place half a cup of water (container caliber = 7.5 cm) in front of the
+radar at a distance of about 12 cm, with the transmitting and receiving antennas locate above the liquid level).
+
+achieves container-independent liquid detection based on the proposed dual-reflection model. We will introduce
+the key components in the following subsections.
+
+5.1
+
+Noise Cancellation
+
+Due to the multi-path effect, there are many other signal components besides those reflected from the target
+(e.g., a container with liquid), such as Direct Current (DC) components and background noises. We define the
+Channel Impulse Response (CIR) under the multi-path effect as [30]:
+ℎ(𝜏) =
+
+𝐿
+Õ
+
+𝑎𝑙 𝑒 − 𝑗𝜃𝜏 𝛿 (𝜏 − 𝜏𝑙 ),
+
+(18)
+
+𝑙=1
+
+where 𝐿 is the total number of paths, 𝑙 represents the 𝑙𝑡ℎ path, 𝑎𝑙 , 𝜃𝑙 and 𝜏𝑙 represent the amplitude, phase and
+time delay of the signal of the 𝑙𝑡ℎ path, and 𝛿 (𝜏) is the Dirac delta function.
+As CIR can be seen as a combination of multiple reflections, we adopt the signal captured when there is
+no liquid in front of the radar as a reference, aiming to suppress the DC component, ambient reflections, and
+background noise. Such a reference CIR is easily available and does not need to be collected repeatedly, as long
+as the detection system is deployed in the same environment. Specifically, to eliminate the effect of less stable
+noises, the CIRs of multiple samples are averaged to obtain the reference signal as follows:
+ℎ𝑟 (𝜏) =
+
+1 Õ
+ℎ(𝜏, 𝑡𝑖 ),
+𝑚 𝑖=1
+𝑚
+
+(19)
+
+where 𝑚 stands for the total sampling times. As shown in Fig. 7(a), we extract the signal reflected by the target
+(i.e., ℎ𝑡 (𝜏)) by subtracting the reference CIR from the measured CIR at 𝑡 as follows:
+ℎ𝑡 (𝜏) = ℎ(𝜏, 𝑡) − ℎ𝑟 (𝜏).
+
+(20)
+
+Accordingly, we find that the reference CIR obtained in the same environment remains stable, even though
+the radar is moved up and down by the lifting platform. This means that the reference CIR needs to be collected
+again only if the system is deployed to a new environment.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:12
+
+•
+
+Wang et al.
+
+Fig. 8. Illustration of the amplitude ratio and the range difference of the two highest peaks in the range-amplitude profile.
+
+As a result, with the used noise cancellation approach, we successfully eliminate the hardware interference
+and ambient noise, enabling the LiqDetector system to work well in various scenarios, such as the subway, the
+apartment, or the school.
+
+5.2
+
+Spectrum Refinement
+
+As shown in Fig. 2, the mmWave radar relies on the frequency difference between the received and transmitted
+signals for range estimation. We first perform fast Fourier transform on the sampled IF signal, and then extract
+the spectrum’s peak for range estimation according to Eqn. 1. Since we obtain a discrete signal, the accuracy of
+range estimation is affected by the spacing of the spectral lines. Specifically, a large spacing produces a Picket
+Fence Effect, leading to discrepancies between theoretical and measured values.
+To reduce this discrepancy, one possible approach is to use interpolation to increase the number of sampling
+points [5]. However, such an approach increases the computational complexity, so we choose to adopt the chirp ztransform (CZT) algorithm [16], which only refines the frequency domain of interest. Assuming that the chosen
+Δ𝑓
+bandwidth is Δ𝑓 and the number of CZT samples is 𝑀, the spacing of the spectral lines is denoted as 𝑀 −1 .
+Specifically, while the number of sampling points is 2000 and the bandwidth of CZT is set to 400 kHz, the
+calculated range resolution is 0.0384 cm. The range accuracy is improved by nearly 100 times, compared with
+the original one (i.e., 3.55 cm). As shown in Fig. 7(b), based on spectrum refinement, we are able to distinguish
+reflected signals from adjacent targets (e.g., front and back reflective interfaces) more accurately.
+
+5.3
+
+Interfaces Differentiation
+
+According to the proposed dual-reflection model, liquid detection can be achieved by measuring the range
+and amplitude of three interfaces, i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴, 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵, and 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶. Firstly, we obtain the rangeamplitude profile based on the frequency-amplitude profile after spectrum refinement, as defined in Eqn. 1.
+Afterward, we extract and analyze the two highest peaks in the range-amplitude profile.
+On one hand, the most significant peak in the range-amplitude profile corresponds to the reflection from a
+front reflective interface (i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 in case the radar is above the liquid level or 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶 in case the
+radar is below the liquid level), whose propagation path experiences the least attenuation. On the other hand,
+the second highest peak can be used to identify the back interface (i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴) in case the radar is above the
+liquid level, while it is useless to the proposed model in case the radar is below the liquid level. To differentiate
+these two cases, we adopt amplitude ratio Δ𝐴 = 𝐴𝐴𝑚𝑛 and range difference Δ𝑅 = 𝑅𝑚 − 𝑅𝑛 to characterize the
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+•
+
+186:13
+
+Algorithm 1 - Amplitude and range extraction
+Input: mmWave radar IF signals 𝑆.
+Output: The amplitude and range 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒 (𝐴, 𝑅) of three interfaces.
+1: Calculate range-amplitude profile 𝑀 of all frames;
+𝐴
+2: Calculate amplitude ratio Δ𝐴 = 𝐴𝑚 and range difference Δ𝑅 = 𝑅𝑚 − 𝑅𝑛 of all frames;
+𝑛
+3: Find frame 𝑧 corresponding to the liquid level, where both Δ𝐴 and Δ𝑅 undergo sudden changes.
+4: for each frame 𝑥 before 𝑧 do
+5:
+Calculate the average value of 𝐴𝑚 and 𝑅𝑚 , i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴(𝐴, 𝑅);
+6:
+Calculate the average value of 𝐴𝑛 and 𝑅𝑛 , i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵(𝐴, 𝑅);
+7: end for
+8: for each frame 𝑦 after 𝑧 do
+9:
+Calculate the average value of 𝐴𝑚 and 𝑅𝑚 , i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶 (𝐴, 𝑅);
+10: end for
+11: return 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒 (𝐴, 𝑅);
+two highest peaks, where 𝐴𝑚 , 𝐴𝑛 , 𝑅𝑚 and 𝑅𝑛 denote the corresponding amplitudes and ranges, respectively.
+Specifically, since the signal transmitted into liquid is severely attenuated, the value of Δ𝐴 will rise sharply and
+the value of Δ𝑅 will have a sudden drop when the radar crosses the liquid level, as shown in Fig. 8.
+To extract peaks corresponding to different reflective interfaces, we design an algorithm to extract and analyze
+the amplitude ratio and range difference of each signal frame, as illustrated in Algorithm 1. Specifically, to
+eliminate the ambient noise that satisfies the Gaussian distribution over time [7], we calculate the average of
+extracted candidate values, and finally obtain the amplitude and range of the three interfaces as defined in the
+dual-reflection model.
+
+5.4
+
+Liquid Feature Estimation
+
+In the above section, we have extracted the amplitudes and ranges of the three reflective interfaces. According
+to the proposed dual-reflection model, the liquid feature 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 that eliminates the container’s impact can be
+estimated with Algorithm 2.
+Based on an accurate estimation of the ranges of the front and back reflective interfaces above the liquid level,
+we are able to calculate the container caliber with high precision. Specifically, since the permittivity of the air
+is known, the corresponding attenuation of RF signals in the air can be quantified based on Eqn. 10. Meanwhile,
+as the front and back reflective interfaces have the same azimuth angle regarding the radar, we can remove the
+influence of the azimuth angle with the amplitude ratio. As a result, the container material is only related to the
+amplitude ratio 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 , and we can calculate the corresponding parameter 𝑛𝑜𝑢𝑡𝑒𝑟 according to Eqn. 15.
+Algorithm 2 - Liquid feature estimation with the dual-reflection model
+Input: Amplitude and range 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒 (𝐴, 𝑅) of three interfaces.
+Output: Liquid feature 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 .
+1: Calculate the amplitude ratio 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 based on Eqn. 14;
+2: Calculate the effect of the container 𝑛𝑜𝑢𝑡𝑒𝑟 ;
+3: Calculate the amplitude ratio 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 based on Eqn. 16;
+4: Calculate the liquid feature 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 .
+5: return 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 ;
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:14
+
+•
+
+Wang et al.
+
+Fig. 9. The experiment setup.
+
+Fig. 10. The used liquids and containers.
+
+Fig. 11. Realistic environment (corridor with people moving around).
+
+Finally, according to Eqn. 17, we can calculate 𝑛𝑙𝑖𝑞𝑢𝑖𝑑 based on 𝑛𝑜𝑢𝑡𝑒𝑟 and 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 as follows, which can be
+used for container-independent liquid detection.
+𝑛𝑙𝑖𝑞𝑢𝑖𝑑 =
+
+𝑜𝑢𝑡𝑒𝑟
+(𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 + | 1−𝑛
+1+𝑛𝑜𝑢𝑡𝑒𝑟 |) · 𝑛𝑜𝑢𝑡𝑒𝑟
+𝑜𝑢𝑡𝑒𝑟
+𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 − | 1−𝑛
+1+𝑛𝑜𝑢𝑡𝑒𝑟 |
+
+.
+
+(21)
+
+6 EVALUATION
+6.1 Experiment Setup
+6.1.1 Implementation of the system. To implement LiqDetector, we use the IWR6843ISK 60 GHz mmWave radar
+with a DCA1000EVM for data collection. Compared with professional liquid detection equipment, it is much
+cheaper and can transmit millimeter waves in the frequency range of 60 GHz to 64 GHz. The used radar has
+three transmitting and four receiving antennas with a peak gain of 7 dBi, which provides a 120◦ horizontal field
+of view (FoV). The antenna dimension of IWR6843ISK is 8 mm, corresponding to a radiated far-field boundary
+of about 3 cm. We set the Frequency Slope to 66.011 MHz/𝜇s and the Sample Rate to 2000 ksps. Accordingly,
+there are 108 chirps per frame and 128 ADC samples per chirp, which provides a 3.55 cm range resolution
+and 11.77 cm/s velocity resolution. It is worth mentioning that the LiqDetector system only needs a single pair
+of transmitting and receiving antennas for liquid detection, i.e., a more lightweight radar than IWR6843ISK is
+sufficient to implement the developed system.
+6.1.2 Setup of the experiment. As shown in Fig. 9, the system is deployed on a mini-PC running Windows 10
+with a CPU of 2.8 GHz. The radar is first configured to transmit and receive signals with a Matlab program,
+then a Python program is used to process the obtained signals. In particular, considering that the temperature
+affects the refractive index of liquids, we control the experimental environment as follows. We adjust the liquid
+temperature with a thermostatic heating platform, and make the environment have the same temperature with
+an air conditioner. Without loss of generality, the liquid container is placed in front of the radar within a distance
+of 20 cm at various azimuths. Finally, we drive the radar with a lifting platform to scan the liquid from top to
+down, and collect the reflected signals for liquid detection.
+6.1.3 Choice of liquids and containers. As shown in Fig. 10, 6 types of liquids and 5 different containers are
+used to evaluate the performance of LiqDetector. The used liquids include blended oil, pure water, juice, gasoline,
+anhydrous ethanol, and sulfuric acid. Specifically, the latter three types correspond to explosive, flammable
+and corrosive liquids, respectively. We choose three types of commonly used containers, which are made of
+PET (Polyethylene-Terephthalate), HDPE (High Density Polyethylene) and glass, respectively. In addition, PET
+containers of three sizes (5.5 cm, 7 cm and 7.5 cm) are used to test the influence of container caliber.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+(a) Caliber impact.
+
+(d) Shape impact.
+
+(b) Material impact.
+
+•
+
+186:15
+
+(c) Azimuth impact.
+
+(e) Ground truth at different frequencies and (f) Comparison of ground truth and measured
+temperatures.
+values.
+
+Fig. 12. Refractive index estimation at different temperatures (including 20◦𝐶, 25◦𝐶 and 30◦𝐶, and the water’s corresponding
+ground truth refractive index at 60 GHz is 4.10, 4.35 and 4.47).
+
+6.2
+
+Performance Evaluation
+
+6.2.1 Refractive index estimation. We first validate the system’s performance in estimating the refractive index
+of liquids. Specifically, due to the lack of professional equipment, we are not able to obtain the ground-truth
+values directly. Thereby, we mainly conduct experiments by using water as the target liquid, whose permittivity
+values have been reported in the literature [14]. In particular, the reported refractive index of water is 4.47, which
+is obtained with 60 GHz RF devices at 30◦𝐶. For the comparison of results, we conduct experiments at the same
+temperature with the 60 GHz mmWave radar. Specifically, we use the mean absolute percentage error (MAPE)
+to quantify the estimation accuracy of the refractive index, which is defined as:
+𝑚
+1 Õ 𝑛𝑡𝑟𝑢𝑡ℎ − 𝑛𝑚𝑒𝑎𝑠𝑢𝑟𝑒𝑑
+𝑀𝐴𝑃𝐸 =
+,
+(22)
+𝑚 𝑖=1
+𝑛𝑡𝑟𝑢𝑡ℎ
+where 𝑚 is the amount of estimates, 𝑛𝑚𝑒𝑎𝑠𝑢𝑟𝑒𝑑 and 𝑛𝑡𝑟𝑢𝑡ℎ represent the measured value and ground truth, respectively.
+Impact of container caliber. We choose 3 different sizes of containers made of PET, which is a commonly
+used material for beverage bottles. According to the obtained refractive index shown in Fig. 12(a), we find that
+the mean absolute percentage error varies with the caliber in the range of 3.1% to 9.2%. Specifically, the error of
+9.2% corresponds to the smallest container with a caliber of 5.5 cm, which is close to the theoretical sensing limit
+of the used radar. As a result, we can conclude that for most daily used containers, the caliber has no significant
+impact on the system’s performance, as long as it is not too small. The precision of the refractive index estimation
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:16
+
+•
+
+Wang et al.
+
+of liquids improves with the growing caliber of containers. Since the front and rear reflective interfaces of a large
+caliber container are more widely separated, which corresponds to less disturbance between the two reflection
+signals.
+Impact of container material. We conduct a set of experiments with containers made of three different
+materials, which are filled with water for refractive index estimation. As shown in Fig. 12(b), we find that the
+estimation errors are generally small (lower than 10%), which fluctuates slightly along with the container materials. Specifically, the mean absolute percentage errors (3.5% and 2.1%) corresponding to containers made of
+HDPE and PE are much lower than that (8.9%) of the glass container, due to the fact that these two materials
+have less interference with the RF signals. Nevertheless, we conclude that changes in container material have
+a limited impact on the detection performance of LiqDetector. Thereby, we adopt the most commonly used PET
+container for subsequent experiments.
+Impact of azimuth angle. We place a PET container (caliber = 7.5 cm) filled with water at different azimuths,
+as shown in Fig. 12(c). The 5 azimuth angles we tested are 30◦ , 60◦ , 90◦ (i.e., right in front of the radar), 120◦ and
+150◦ , which cover different situations of the radar’s FoV. The overall mean absolute percentage error is 7.5%, and
+the largest error (12.3%) corresponds to the azimuth angle of 150◦ , which is close to the boundary of FoV. As
+there is also some separation between the receiving and transmitting antennas (about 5 mm), the refractive index
+estimates are not symmetrical according to the azimuth angle when treating the directly facing transmitting
+antenna as the 90◦ (directly in front). Fortunately the small difference in distance between the two sides only
+has an effect at the boundary of FoV. Shows an underestimation of measurements at 30◦ and an overestimation
+of measurements at 150◦ . To sum up, as long as the azimuth offset (i.e., azimuth angle - 90◦ ) is not too large, we
+can estimate the refractive index of liquids with high precision.
+Impact of container shape. The shapes of containers in the real world are various, to verify the robustness
+of the system towards shapes, we additionally chose square containers (6 cm and 10 cm caliber), wine bottles,
+and containers with changing calibers ( 6 cm at the bottom and 8 cm at the top) for refractive index estimation.
+In addition, the placement of square containers affects the applicability of the dual-reflection model, as described
+in §7.1. Specifically, when the container is placed at an arbitrary angle to the radar, no signal will arrive at the
+reflection interface vertically, making the reflected signal scattered into the environment completely. We derive
+an upper limit for this angle, which is related to the container range and caliber. As shown in Fig. 12(d), where
+the measurement MAPE is 5.2%, 4.2%, and 9.3% for the three containers, respectively. we find that containers
+with changing caliber are more disturbed and refractive index measurements are overestimated. Specifically, the
+inclined container wall leads to an underestimation of the signal amplitude corresponding to the back reflective
+interface (i.e., interface B), which might be reflected to other elevations and can not be captured by the receiving
+antenna. Furthermore, we also try irregular containers such as spirals. However, the uneven surface makes the
+reflection signal full of randomness, which will be considered in future work.
+Impact of temperature. As we know, the refractive index of liquids is determined by the permittivity, which
+varies along with the frequency of RF signals as well as the temperature of the environment. Specifically, the
+refractive index of pure water under different conditions is shown in Fig. 12(e). By controlling the temperature of
+the liquid and the environment using a heating platform and an air conditioner, we measure the refractive index
+at three different temperatures with the 60 GHz radar, as shown in Fig. 12(f). Compared with the ground truth,
+the mean absolute percentage error is within a low range (around 2.7%), indicating that the LiqDetector system
+achieves satisfactory performance under different temperatures. We also note that the liquid temperature has a
+more pronounced effect than the ambient temperature, and that changing just the liquid temperature also yields
+accurate refractive index estimates.
+Impact of liquid level height. The dual-reflection model is based on signals from three reflective surfaces
+above and below the liquid level, so the liquid level height is also a critical factor affecting the detection accuracy.
+To investigate the effect of liquid height, we fill a 1L square container with 200, 400, 600, and 800 ml of water. The
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+Fig. 13. Results of refractive index
+measurements at different liquid
+level heights.
+
+(a) Illustration of experiment.
+
+•
+
+186:17
+
+(b) Actual and measured values of caliber.
+
+Fig. 14. Results of container caliber estimation.
+
+average values of the measurements are shown in Fig. 13. The MAPEs for the four heights are 10.6%, 5.2%, 3.7%,
+and 6.8%, respectively. Specifically, the obtained refractive index is larger than the ground truth value when there
+is a small volume of liquid, which is caused by the underestimation of the amplitude of signals reflected from the
+front reflective interface under the liquid level (i.e., interface C). To ensure the model works, the volume of liquid
+cannot be too small. Moreover, we also have done experiments of two special cases, i.e., an empty container and
+a container filled with liquid. In the absence of the necessary reflection signals, an empty container makes the
+amplitude ratio of the front reflective interfaces (i.e., interface A and C) become a constant of 1. On the contrary,
+a container full of liquid leads to a dramatic increase in the amplitude ratio of the reflective interfaces above the
+liquid level (i.e., interfaces A and B). In the future, we plan to optimize the proposed method for extreme cases
+(5% or 95% volume).
+6.2.2 Effectiveness of dual-reflection model. LiqDetector depends on the proposed dual-reflection mode. To validate the model’s effectiveness in enabling container-independent liquid detection, we conduct a set of experiments by considering different container-related factors.
+Eliminating caliber influence. To achieve caliber-independent liquid detection, an important prerequisite is
+the accurate estimation of the container caliber. In this work, we estimate the container caliber with the distance
+between the front and back reflective interfaces above the liquid level (i.e., 𝑅𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴 and 𝑅𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵 ).
+To demonstrate the proposed model’s performance on container caliber estimation, we conduct experiments
+with different containers (as shown in Fig. 14(a)), which cover 4 sizes and 3 materials. Specifically, for each
+container at different azimuth angles (30◦ to 150◦ ), we collect 10 sets of data, and the results are illustrated in
+Fig. 14(b).
+Accordingly, the overall performance of caliber estimation is satisfactory, even though there is slight variation
+across different containers. Specifically, we find that the estimation accuracy is higher for containers with larger
+calibers, which is in line with our expectations. For example, the mean absolute percentage error is about 3.2%
+for the largest container (caliber = 10 cm). Moreover, for containers made of PET, the mean absolute percentage
+error is 7.5% when the caliber is 5 cm, which decreases to 6.7% when the caliber is 7 cm. The reason is that
+the radar has a better ability to distinguish between adjacent targets with large spacing, when the available
+bandwidth is fixed. To sum up, the overall estimation of the container caliber is at the millimeter level, which is
+low enough to support caliber-independent liquid detection.
+Eliminating azimuth influence. Since the three reflective interfaces (i.e., 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐴, 𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐵, and
+𝐼𝑛𝑡𝑒𝑟 𝑓 𝑎𝑐𝑒𝐶) have the same azimuth, the effect of antenna directivity remains consistent. Therefore, we can
+eliminate the influence of container placement by using amplitude ratio rather than the amplitude of reflected
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:18
+
+•
+
+Wang et al.
+
+(a) Amplitude ratio of interface A and B.
+
+(b) Amplitude ratio of interface A and C. (c) Relative refractive index of 6 liquids (A to
+F represent ethanol, oil, gasoline, water, juice,
+and Sulfuric acid) across 3 containers.
+
+Fig. 15. Results of eliminating azimuth and material influences.
+
+signals. To demonstrate that the amplitude ratio is independent of the azimuth angles, we design a set of experiments as follows. We place a PET container (caliber = 5.5 cm) filled with water at different azimuths in front
+of the radar. Specifically, we change the azimuth angle by a step of one degree from 30◦ to 75◦ , where 30◦ is
+the boundary of the radar’s horizontal FoV, i.e., the corresponding azimuth offset is significant. Moreover, we
+increase the antenna gain to the maximum (48 dB) to amplify the signal’s sensitivity to the azimuth variation.
+As shown in Fig. 15(a) and Fig. 15(b), the amplitudes of the reflected signals from the three interfaces vary
+significantly along with the changing of the azimuth angle. In general, the amplitude of reflected signals grows
+as the azimuth angle increases, although there are slight abrupt changes due to the irregularity of the antenna
+lobe. On the contrary, the obtained amplitude ratios remain relatively stable while the azimuth angle changes,
+for both the case that the radar is above the liquid level (i.e., 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐵 ) and the case that the radar is below the
+liquid level (i.e., 𝑅𝑎𝑡𝑖𝑜 𝐴2𝐶 ). Specifically, while the azimuth angle changes between the range of 30◦ to 75◦ , the
+standard deviations of the two amplitude ratios are 0.07 and 0.05, respectively. Thereby, we conclude that the
+influence of the azimuth angle can be eliminated based on the amplitude ratio.
+Eliminating material influence. To verify whether the influence of container materials can be eliminated
+based on the proposed model, we design a set of experiments with containers made of 3 different materials, i.e.,
+PET, Glass, and HDPE. During the experiments, we fill each container with 6 different types of liquids in turn,
+and place it at a random position in front of the radar with the azimuth angle changes between the range of 30◦
+to 150◦ . For each of the experimental settings, a set of 10 samples is collected for the calculation of more reliable
+results. Specifically, we take the ground truth refractive index of pure water (𝑛 𝑤𝑎𝑡𝑒𝑟 ) as a reference, and calculate
+the relative refractive index of each liquid as follows:
+𝑛𝑟 =
+
+𝑛𝑚𝑒𝑎𝑠𝑢𝑟𝑒𝑑
+,
+𝑛 𝑤𝑎𝑡𝑒𝑟
+
+(23)
+
+where 𝑛𝑚𝑒𝑎𝑠𝑢𝑟𝑒𝑑 is the measured value of the refractive index of the liquid being detected.
+According to the results shown in Fig. 15(c), we find the difference among the estimated relative refractive
+indices is quite small while containers made of different materials are used. In other words, we are able to obtain
+very similar estimates for the same liquid even though it is put into different containers, indicating that the
+influence of the container material is eliminated. Furthermore, it is worth mentioning that the type of unknown
+liquid can be determined based on the estimated relative refractive index, which is a physical property of the
+liquid.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+Fig. 16. Classification performance
+of 6 liquids.
+
+6.3
+
+Fig. 17. Relative refractive index of alcohol of
+different strengths.
+
+•
+
+186:19
+
+Fig. 18. Classification performance
+of alcohol of different strengths.
+
+Container-independent Liquid Detection
+
+6.3.1 Identification of Hazardous Liquids. Based on the relative refractive index defined in Eqn. 23, we adopt the
+K-Nearest Neighbor (KNN) algorithm to classify 6 different liquids, including blended oil, water, juice (beverage),
+gasoline (explosive liquid), anhydrous ethanol (flammable liquid), and sulfuric acid (corrosive liquid). Each liquid
+is put into 3 different containers (i.e., 7.5 cm PET, 7 cm HDPE and 10 cm Glass) in turn. For each liquid-container
+combination, we randomly choose 5 different locations for experiments and collect a set of 10 samples at each
+location. In such a way, we obtain 150 samples for liquid, and 80% of them are used for classifier training. leaving
+the other 20% samples for classifier testing. As shown in Fig. 16, the average identification accuracy is 96.1%.
+Specifically, the classification performance of hazardous liquids is slightly better than that of the other liquids,
+due to the fact that hazardous liquids usually have large refractive indices. Thereby, we conclude that LiqDetector
+achieves container-independent identification of hazardous liquids with high precision.
+6.3.2 Fine-grained Detection of Alcohol Strength. As we know, high-alcohol wines belong to hazardous liquids.
+For example, passengers are not allowed to carry wines with alcohol strength above 70%. To test whether the
+LiqDetector system is able to detect the alcohol strength in a fine-grained manner, we conduct experiments with
+alcohol of 5 different strengths, ranging from 68% to 72%. For each alcohol strength, 3 different containers are
+used, i.e., 7.5 cm PET, 7 cm HDPE and 10 cm Glass. The obtained relative refractive indices are shown in Fig.
+17, indicating that alcohol of different strengths can be distinguished with the proposed model. Specifically, we
+build a classifier based on KNN, and the average classification accuracy is about 95.3%, as shown in Fig. 18. It
+should be noted that to enable such fine-grained liquid detection, the azimuth angle must be kept the same for
+different liquids.
+6.3.3 Identification in Long-distance. To investigate the effect of distance, we place 2 caliber containers (i.e., 5.5
+cm and 10 cm) at 3 distances (i.e., 0.1 m, 0.3 m, and 0.5 m) for the identification of 6 liquids. As shown in Fig. 19(a),
+the average accuracies at the three distances are 95.9%, 93.6% and 85.3%, respectively. When the liquid container
+is placed at a near place, the recognition accuracy decreases slightly as the distance increases, and the influence
+of the caliber is not obvious. However, as the distance increases furthermore, the recognition performance of
+the thin container declines more significantly. The accuracy decreases to 81.1% at 0.5m. Besides, we give the
+range-amplitude profile of the thin container, which is placed at a distance of 0.8 m, as shown in Fig. 19(b). We
+find that the reflected signals above the liquid level (i.e., from interface A and B) are quite weak, making the
+system overestimate the refractive index. Meanwhile, more ambient noise at long-distances may overwhelm the
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:20
+
+•
+
+Wang et al.
+
+(a) Recognition accuracy in different distances.
+
+(b) Range-amplitude profile at 0.8 m.
+
+(c) Recognition accuracy in multiple environments.
+
+Fig. 19. Results of environmental influences.
+
+weak reflection signals, leading to unstable detection results. Moreover, as the radar beam is not a complete
+plane wave, the reflected signals above and below the liquid level at large distances can be mixed up, making the
+radar’s scanning function loses its effect. We plan to address this issue by introducing the Radar Cross Section
+(RCS) in future work.
+6.3.4 Identification in Multiple Environments. To evaluate the system performance in real environments, we
+choose 2 desktop environments (i.e., wooden table and iron plane) and 3 external environments, including classroom, office, and corridor with random personnel movement (As shown in Fig. 11). There are no significant
+differences in the average accuracy of the 2 material planes (96.6% and 96.5% respectively). As presented in
+§5.1, the reflection signals from the table are included in the reference data, which we use to calibrate the measurement data, retaining only the reflection signal of the container. Meanwhile, the average accuracies in the 3
+environments are 97.2%, 97.5%, and 95.3%, as shown in Fig. 19(c). Variations in the external environment cause
+little disturbance to the system because we set the region of interest during the spectrum refinement process,
+as described in §5.2. With the millimeter-level range precision after spectrum refinement, we can get rid of
+distractions from stationary furniture or moving people in the environment.
+
+7 DISCUSSION
+7.1 Detection of Square Containers at Arbitrary Angles
+While the dual-reflection model still exhibits excellent performance in square containers facing the radar. However, as the container rotates, the front wall is angled away from the radar. When no signals can be incident
+vertically into the container, they are reflected into the environment by the container after oblique incidence.
+At the same time, since the reflective interfaces are not parallel to the radar, there is a difference in the azimuth
+of the front and back reflective interfaces relative to the radar, and therefore the amplitude ratio is unable to
+eliminate the difference in antenna gain. However, we find that the maximum angle 𝛼 of container rotation is
+closely related to the range 𝑅 (Distance between the midpoint in the front wall of the container and the radar)
+and the container caliber 𝑑, it can be expressed as:
+𝛼 = arcsin(
+
+𝑑
+).
+2𝑅
+
+(24)
+
+This facilitates us to find the scope of the dual-reflection model in different scenarios, as well as the generalization
+of the model to real containers of various shapes.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+(a) Experiment scenario.
+
+(b) Range-Amplitude profile.
+
+•
+
+186:21
+
+(c) Range-Angle heat map.
+
+Fig. 20. Experiments with two containers filled with liquids.
+
+7.2
+
+Multi-Target Detection
+
+Multi-target detection is a challenging issue in the field of wireless sensing. We discuss a typical multi-target
+detection scenario as shown in Fig. 20(a), where two containers filled with liquids are placed in front of the
+radar. As mentioned above, the LiqDetector system relies on range information to detect targets. In case the two
+containers have different ranges, the radar can distinguish them based on the range-amplitude profile, as shown
+in Fig. 20(b). However, while the two containers have almost the same range, the corresponding peaks in the
+range-amplitude profile will overlap with each other, making it difficult to distinguish them.
+To deal with this issue, a possible approach is using an antenna array to obtain more information. With the
+2-Tx and 4-Rx antenna array of the used radar, we collect sensing data and perform 3D-FFT to obtain the rangeangle profile, as shown in Fig. 20(c). However, the azimuth resolution of such an antenna array is around 15◦ ,
+which still has limited sensing performance. Thereby, to enable more fine-grained sensing with a low-cost radar,
+we plan to design a system which allows the radar to move both vertically and horizontally [45].
+
+7.3
+
+Mobile Liquid Detection
+
+Existing works on liquid detection mainly focus on static targets. Compared to that, mobile liquid detection is
+more challenging and has wider application prospects, such as batch quality inspection on the production line. It
+is easy to understand that the detection performance will decline in case the target moves. The reason is that the
+received signal may fluctuate significantly (e.g., the amplitude and phase) due to the target’s movement, making
+it difficult to extract accurate range and azimuth information to estimate the liquid’s permittivity.
+To deal with this issue, we plan to incorporate more liquid features such as viscosity for liquid detection.
+Specifically, the effect of liquid viscosity on RF signals is manifested in the Doppler dimension. A moving container forces the liquid to undergo a small linear sway, which leads to a Doppler shift to the reflected signal. In
+particular, the sway magnitude depends on the viscosity of liquids, i.e., liquids of different viscosity correspond
+to various Doppler shifts. Thereby, it is possible to facilitate mobile liquid detection by taking into account both
+the permittivity and viscosity of liquids.
+
+7.4
+
+Hidden Liquid Detection
+
+In daily life, people may not actively cooperate in testing the liquids they carry, and some even deliberately keep
+dangerous liquids with them. Thereby, hidden liquid detection is very important. RF-based sensing allows for
+contact-less detection of hidden liquids, which is not only more efficient, but also does not violate people’s privacy. For example, a straight forward approach to distinguish whether there is liquid hidden under the clothing
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:22
+
+•
+
+Wang et al.
+
+is analyzing the difference among signals reflected from different body parts. We plan to explore this problem
+in the future.
+
+8
+
+CONCLUSION
+
+In this paper, to enable container-independent liquid detection, we proposed a dual-reflection model by exploring reflections from different liquid-container interfaces. In particular, we introduced a pair of amplitude
+ratios of the signals reflected from different interfaces, based on which the refractive index of liquids can be
+estimated without dependency on container related factors, i.e., container placement, container caliber, and container material. Based on the proposed model, we developed a liquid detection system LiqDetector using COTS
+mmWave radar. Experimental results demonstrated that LiqDetector is able to estimate the refractive index of
+liquids with high precision. Specifically, accurate classification of hazardous liquid and fine-grained detection
+of alcohol strengths were achieved in a cross-container (i.e., container-independent) manner. We also discussed
+limitations and possible future works of LiqDetector, which could shed light on the design of a more powerful
+and robust liquid detection system.
+
+ACKNOWLEDGMENTS
+This work is partially supported by the National Natural Science Foundation of China (No. 61960206008, 62032018,
+62072375, 62102322), the Key Research and Development Program of Shandong Province (No. 2022CXGC020510),
+and the Fundamental Research Funds for the Central Universities (No. D5000210786).
+
+REFERENCES
+[1] Peter Joseph Bevelacqua. 2008. Antenna arrays: Performance limits and geometry optimization. Arizona state university.
+[2] C Blom and J Mellema. 1984. Torsion pendula with electromagnetic drive and detection system for measuring the complex shear
+modulus of liquids in the frequency range 80–2500 Hz. Rheologica acta 23 (1984), 98–105.
+[3] Dingyue Cao, Yuxiang Lin, Geng Ren, Yi Gao, and Wei Dong. 2022. MmLiquid: Liquid Identification Using mmWave. In Wireless Sensor
+Networks: 16th China Conference, CWSN 2022, Guangzhou, China, November 10–13, 2022, Proceedings. Springer, 1–18.
+[4] Zhaoxin Chang, Fusang Zhang, Jie Xiong, Junqi Ma, Beihong Jin, and Daqing Zhang. 2022. Sensor-free soil moisture sensing using lora
+signals. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 6, 2 (2022), 1–27.
+[5] Ashutosh Dhekne, Mahanth Gowda, Yixuan Zhao, Haitham Hassanieh, and Romit Roy Choudhury. 2018. Liquid: A wireless liquid
+identifier. In Proceedings of the 16th annual international conference on mobile systems, applications, and services. 442–454.
+[6] Rong Ding, Haiming Jin, Dong Xiang, Xiaocheng Wang, Yongkui Zhang, Dingman Shen, Lu Su, Wentian Hao, Mingyuan Tao, Xinbing
+Wang, et al. 2023. Soil Moisture Sensing with UAV-Mounted IR-UWB Radar and Deep Learning. Proceedings of the ACM on Interactive,
+Mobile, Wearable and Ubiquitous Technologies 7, 1 (2023), 1–25.
+[7] Chao Feng, Jie Xiong, Liqiong Chang, Ju Wang, Xiaojiang Chen, Dingyi Fang, and Zhanyong Tang. 2019. Wimi: Target material
+identification with commodity wi-fi devices. In 2019 IEEE 39th International Conference on Distributed Computing Systems (ICDCS).
+IEEE, 700–710.
+[8] Richard P Feynman, Robert B Leighton, and Matthew Sands. 1965. The feynman lectures on physics; vol. i. American Journal of Physics
+33, 9 (1965), 750–752.
+[9] David J Griffiths. 2005. Introduction to electrodynamics.
+[10] Yongzhi Huang, Kaixin Chen, Yandao Huang, Lu Wang, and Kaishun Wu. 2021. Vi-liquid: unknown liquid identification with your
+smartphone vibration. In Proceedings of the 27th Annual International Conference on Mobile Computing and Networking. 174–187.
+[11] Yongzhi Huang, Kaixin Chen, Lu Wang, Yinying Dong, Qianyi Huang, and Kaishun Wu. 2021. Lili: liquor quality monitoring based on
+light signals. In Proceedings of the 27th Annual International Conference on Mobile Computing and Networking. 256–268.
+[12] Yumeng Liang, Anfu Zhou, Huanhuan Zhang, Xinzhe Wen, and Huadong Ma. 2021. FG-LiquID: A contact-less fine-grained liquid
+identifier by pushing the limits of millimeter-wave sensing. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous
+Technologies 5, 3 (2021), 1–27.
+[13] Yutong Liu, Landu Jiang, Linghe Kong, Qiao Xiang, Xue Liu, and Guihai Chen. 2021. Wi-fruit: See through fruits with smart devices.
+Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 5, 4 (2021), 1–29.
+[14] Thomas Meissner and Frank J Wentz. 2004. The complex dielectric constant of pure and sea water from microwave satellite observations.
+IEEE Transactions on Geoscience and remote Sensing 42, 9 (2004), 1836–1849.
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+LiqDetector: Enabling Container-Independent Liquid Detection Based on a Dual-Reflection Model
+
+•
+
+186:23
+
+[15] Agilent Application Note. 2006. Agilent basics of measuring the dielectric properties of materials. Agilent literature number (2006),
+1–34.
+[16] L Rabiner, R W Schafer, and C Rader. 1969. The chirp z-transform algorithm. IEEE transactions on audio and electroacoustics 17, 2 (1969),
+86–92.
+[17] Yili Ren, Sheng Tan, Linghan Zhang, Zi Wang, Zhi Wang, and Jie Yang. 2020. Liquid level sensing using commodity wifi in a smart
+home environment. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 4, 1 (2020), 1–30.
+[18] Fei Shang, Panlong Yang, Yubo Yan, and Xiang-Yang Li. 2022. LiqRay: non-invasive and fine-grained liquid recognition system. In
+Proceedings of the 28th Annual International Conference on Mobile Computing And Networking. 296–309.
+[19] Fei Shang, Panlong Yang, Yubo Yan, and Xiang-Yang Li. 2023. PackquID: In-packet Liquid Identification Using RF Signals. Proceedings
+of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 6, 4 (2023), 1–27.
+[20] Hang Song, Bo Wei, Qun Yu, Xia Xiao, and Takamaro Kikkawa. 2020. WiEps: Measurement of dielectric property with commodity
+WiFi device—An application to ethanol/water mixture. IEEE Internet of Things Journal 7, 12 (2020), 11667–11677.
+[21] Wenchao Song, Zhu Wang, Zhuo Sun, Hualei Zhang, Bin Guo, Zhiwen Yu, and Luke Chen. 2022. Robust Respiration Sensing Based on
+Wi-Fi Beamforming. In 16th EAI International Conference on Pervasive Computing Technologies for Healthcare.
+[22] Ju Wang, Jie Xiong, Xiaojiang Chen, Hongbo Jiang, Rajesh Krishna Balan, and Dingyi Fang. 2017. TagScan: Simultaneous target
+imaging and material identification with commodity RFID devices. In Proceedings of the 23rd Annual International Conference on Mobile
+Computing and Networking. 288–300.
+[23] Pei Wang, Bin Guo, Zhu Wang, and Zhiwen Yu. 2020. ShopSense: Customer localization in multi-person scenario with passive RFID
+tags. IEEE Transactions on Mobile Computing 21, 5 (2020), 1812–1828.
+[24] Pei Wang, Bin Guo, Tong Xin, Zhu Wang, and Zhiwen Yu. 2017. TinySense: Multi-user respiration detection using Wi-Fi CSI signals.
+In 2017 IEEE 19th International Conference on e-Health Networking, Applications and Services (Healthcom). IEEE, 1–6.
+[25] Zhu Wang, Bin Guo, Zhiwen Yu, and Xingshe Zhou. 2018. Wi-Fi CSI-based behavior recognition: From signals and actions to activities.
+IEEE Communications Magazine 56, 5 (2018), 109–115.
+[26] Zhu Wang, Zhiwen Yu, Xinye Lou, Bin Guo, and Liming Chen. 2020. Gesture-radar: A dual doppler radar based system for robust
+recognition and quantitative profiling of human gestures. IEEE transactions on human-machine systems 51, 1 (2020), 32–43.
+[27] Alfons Weber. 2012. Raman spectroscopy of gases and liquids. Vol. 11. Springer Science & Business Media.
+[28] Jonas Weiß and Avik Santra. 2018. One-shot learning for robust material classification using millimeter-wave radar system. IEEE
+sensors letters 2, 4 (2018), 1–4.
+[29] Jonas Weiß and Avik Santra. 2019. Material classification using 60-GHz radar and deep convolutional neural network. In 2019 International Radar Conference (RADAR). IEEE, 1–6.
+[30] Chenshu Wu, Feng Zhang, Beibei Wang, and KJ Ray Liu. 2020. msense: Towards mobile material sensing with a single millimeter-wave
+radio. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 4, 3 (2020), 1–20.
+[31] Dan Wu, Youwei Zeng, Fusang Zhang, and Daqing Zhang. 2022. WiFi CSI-based device-free sensing: from Fresnel zone model to
+CSI-ratio model. CCF Transactions on Pervasive Computing and Interaction (2022), 1–15.
+[32] Binbin Xie, Jie Xiong, Xiaojiang Chen, Eugene Chai, Liyao Li, Zhanyong Tang, and Dingyi Fang. 2019. Tagtag: material sensing with
+commodity RFID. In Proceedings of the 17th conference on embedded networked sensor systems. 338–350.
+[33] Tong Xin, Bin Guo, Zhu Wang, Pei Wang, Jacqueline Chi Kei Lam, Victor Li, and Zhiwen Yu. 2018. FreeSense: A robust approach for
+indoor human detection using Wi-Fi signals. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 2, 3
+(2018), 1–23.
+[34] Weiye Xu, Wenfan Song, Jianwei Liu, Yajie Liu, Xin Cui, Yuanqing Zheng, Jinsong Han, Xinhuai Wang, and Kui Ren. 2022. Mask does not
+matter: Anti-spoofing face authentication using mmWave without on-site registration. In Proceedings of the 28th Annual International
+Conference on Mobile Computing and Networking. 310–323.
+[35] Wei Xu, ZhiWen Yu, Zhu Wang, Bin Guo, and Qi Han. 2019. Acousticid: gait-based human identification using acoustic signal. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 3, 3 (2019), 1–25.
+[36] Meng Xue, Yanjiao Chen, Xueluan Gong, Jian Zhang, and Chunkai Fan. 2022. Wet-Ra: Monitoring Diapers Wetness with Wireless
+Signals. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 6, 2 (2022), 1–26.
+[37] Yanni Yang, Yanwen Wang, Jiannong Cao, and Jinlin Chen. 2022. HearLiquid: nonintrusive liquid fraud detection using commodity
+acoustic devices. IEEE Internet of Things Journal 9, 15 (2022), 13582–13597.
+[38] Hui-Shyong Yeo, Gergely Flamich, Patrick Schrempf, David Harris-Birtill, and Aaron Quigley. 2016. Radarcat: Radar categorization for
+input & interaction. In Proceedings of the 29th Annual Symposium on User Interface Software and Technology. 833–841.
+[39] Zhiwen Yu, Dong Zhang, Zhu Wang, Qi Han, Bin Guo, and Qi Wang. 2022. SoDar: Multitarget gesture recognition based on SIMO
+doppler radar. IEEE Transactions on Human-Machine Systems 52, 2 (2022), 276–289.
+[40] Shichao Yue and Dina Katabi. 2019. Liquid testing with your smartphone. In Proceedings of the 17th Annual International Conference on
+Mobile Systems, Applications, and Services. 275–286.
+
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+186:24
+
+•
+
+Wang et al.
+
+[41] Youwei Zeng, Jinyi Liu, Jie Xiong, Zhaopeng Liu, Dan Wu, and Daqing Zhang. 2021. Exploring multiple antennas for long-range WiFi
+sensing. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 5, 4 (2021), 1–30.
+[42] Youwei Zeng, Dan Wu, Jie Xiong, Enze Yi, Ruiyang Gao, and Daqing Zhang. 2019. FarSense: Pushing the range limit of WiFi-based
+respiration sensing with CSI ratio of two antennas. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies
+3, 3 (2019), 1–26.
+[43] Youwei Zeng, Dan Wu, Jie Xiong, and Daqing Zhang. 2020. Boosting WiFi sensing performance via CSI ratio. IEEE Pervasive Computing
+20, 1 (2020), 62–70.
+[44] Duo Zhang, Xusheng Zhang, Shengjie Li, Yaxiong Xie, Yang Li, Xuanzhi Wang, and Daqing Zhang. 2023. LT-Fall: The Design and
+Implementation of a Life-threatening Fall Detection and Alarming System. Proceedings of the ACM on Interactive, Mobile, Wearable and
+Ubiquitous Technologies 7, 1 (2023), 1–24.
+[45] Fusang Zhang, Jie Xiong, Zhaoxin Chang, Junqi Ma, and Daqing Zhang. 2022. Mobi2Sense: empowering wireless sensing with mobility.
+In Proceedings of the 28th Annual International Conference on Mobile Computing And Networking. 268–281.
+[46] Hualei Zhang, Zhu Wang, Zhuo Sun, Wenchao Song, Zhihui Ren, Zhiwen Yu, and Bin Guo. 2023. Understanding the Mechanism of
+Through-Wall Wireless Sensing: A Model-based Perspective. Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous
+Technologies 6, 4 (2023), 1–28.
+
+Proc. ACM Interact. Mob. Wearable Ubiquitous Technol., Vol. 7, No. 4, Article 186. Publication date: December 2023.
+
+
